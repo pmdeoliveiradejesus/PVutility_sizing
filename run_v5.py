@@ -292,10 +292,13 @@ cases = {'Base': ({}, 1.0, n), 'PV cost -25%': (dict(Cpv=COST['Cpv']*0.75), 1.0,
          'PV cost 620 US$/kWdc (+60%)': (dict(Cpv=620.0), 1.0, n), 'DC-proportional land and civil costs +40 US$/kWdc': (dict(Cpv=COST['Cpv']+40), 1.0, n),
          'Inverter replacement in year 13': (dict(rep=1.0), 1.0, n), 'AC collection 30 US$/kW of inverter': (dict(Ccoll=30.0), 1.0, n),
          'Lifetime 25 years': ({}, 1.0, 25), 'Lifetime 30 years': ({}, 1.0, 30),
-         'Yield +10%': ({}, 1.10, n), 'Yield -10%': ({}, 0.90, n), 'System losses 14% instead of 19%': ({}, 0.86/0.81, n)}
+         'Yield +10%': ({}, 1.10, n), 'Yield -10%': ({}, 0.90, n),
+         'System losses 14% (both sites)': ({}, 'L14', n), 'Common losses 19% (both sites)': ({}, 'L19', n)}
+LOSS = dict(monteria=0.19, madrid=0.1776)   # total losses of each PVGIS series (Madrid: 14% + 3.76% inverter, as in BtM-00)
 for s in NAMES:
     SENS[s] = {}
     for name, (ch, ys, nn) in cases.items():
+        if isinstance(ys, str): ys = (1-float(ys[1:])/100)/(1-LOSS[s])
         k = dict(COST, **ch); Wc = WC[s] if ys == 1.0 else m.energy_curve(SITES[s]*ys, ny_of(s))
         Wy = m.yearly(Wc, P, k, nn); p_ = m.optimum(Wy*85, P, I, k)[0]
         SENS[s][name] = dict(ILR=float(p_/100), rule=float(m.rule_ilr(Wc, 85, I, k, nn)) if ch.get('rep', 0) == 0 else None)

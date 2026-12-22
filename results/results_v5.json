@@ -17397,9 +17397,13 @@
     "ILR": 2.58,
     "rule": 2.58
    },
-   "System losses 14% instead of 19%": {
+   "System losses 14% (both sites)": {
     "ILR": 2.35,
     "rule": 2.34
+   },
+   "Common losses 19% (both sites)": {
+    "ILR": 2.43,
+    "rule": 2.43
    }
   },
   "madrid": {
@@ -17467,9 +17471,13 @@
     "ILR": 2.07,
     "rule": 2.07
    },
-   "System losses 14% instead of 19%": {
-    "ILR": 1.92,
-    "rule": 1.92
+   "System losses 14% (both sites)": {
+    "ILR": 1.94,
+    "rule": 1.94
+   },
+   "Common losses 19% (both sites)": {
+    "ILR": 2.0,
+    "rule": 2.0
    }
   }
  },
