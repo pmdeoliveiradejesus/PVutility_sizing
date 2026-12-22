@@ -1,0 +1,328 @@
+\documentclass[final,3p,times]{elsarticle}
+\usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{xcolor}
+\biboptions{numbers,sort&compress}
+\journal{Solar Energy}
+\bibliographystyle{elsarticle-num}
+\newcommand{\usd}{US\$}
+\makeatletter\newcommand{\tabin}[1]{\@@input #1 }\makeatother
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\begin{document}
+\begin{frontmatter}
+\title{How much DC capacity behind a fixed grid connection? A decision map of inverter loading ratios for merchant PV plants}
+\author[UA]{Paulo M. De Oliveira-De Jesus}
+\ead{pm.deoliveiradejes@uniandes.edu.co}
+\address[UA]{School of Engineering, Universidad de los Andes, Bogot\'a, Colombia}
+\begin{highlights}
+\item Behind a fixed grid connection the NPV is flat: the best ILR is a band, not a point
+\item A decision map gives the NPV-optimal ILR against price and discount rate
+\item The optimal ILR rises from 1.5 (or no plant) at 43 to 2.9--3.4 at 175 US\$/MWh
+\item The price moves the optimal ILR far more than the discount rate does
+\item Cannibalization lowers or raises the ILR depending on how the price is forecast
+\end{highlights}
+
+\begin{abstract}
+Behind a grid connection of fixed capacity, the inverter loading ratio (ILR) decides how much DC capacity a merchant PV plant installs. Because costs and revenues scale with the connection, the optimal ILR does not depend on its size, and the question is general: which ILR is most efficient for a given expectation of future prices? Because the net present value (NPV) is flat around its maximum, the answer is a band of near-equivalent ratios. We propose a general method that maps the NPV-optimal ILR and its 1\% band against the selling price and the discount rate with multi-year hourly PV output and market prices. As application examples, Monter\'ia (Colombia) and Madrid (Spain), we report the recommended ILR for five price expectations: flat prices of 43, 85 and 175~\usd/MWh, past spot prices, and planning and market forecasts for 2028--2047. At 7.7\% the recommended ILR goes from no investment in Monter\'ia and 1.52 in Madrid at 43~\usd/MWh, to 2.43 and 2.00 at 85, and 3.37 and 2.90 at 175, well above the LCOE-minimizing ratios of 1.78 and 1.41; past prices give 2.24 and 2.05. The price moves the ILR far more than the discount rate. Solar cannibalization lowers the optimal ILR if the average price is forecast, but raises it if the capture price is forecast, because the marginal DC capacity sells shoulder-hour energy; OMIE prices of 2020--2023 confirm this. Choosing for nine price scenarios reduces the maximum regret by a quarter to a third compared with sizing for the central case.
+\end{abstract}
+\begin{keyword}
+Inverter loading ratio \sep DC/AC ratio \sep merchant PV \sep point of interconnection \sep clipping \sep capture price \sep cannibalization \sep decision under uncertainty
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}\label{sec:intro}
+The point of interconnection (POI) of a transmission-connected PV plant is usually the scarce asset: its capacity is fixed by the connection agreement, while PV modules have become cheap. Installing more DC capacity than the POI increases the energy delivered in the shoulder hours and on cloudy days, at the cost of clipping the midday peak. The ratio between both capacities is the inverter loading ratio,
+\begin{equation}
+ILR = P^{inst}_{pv}/P^{POI},
+\end{equation}
+also called the DC/AC ratio. Behind a fixed POI the ILR is the main design decision of a plant without storage: it fixes the CAPEX, the energy, the clipping and the exposure to the price of the shoulder hours.
+
+The decision is easy to state and hard to make. Every MW$_{dc}$ beyond the start of clipping sells less energy than the previous one, so the NPV grows quickly at first and then becomes very flat: around the optimum, sizes that differ by 20--40~MW$_{dc}$ per 100~MW of POI have practically the same NPV. A point optimum is therefore fragile, and what the decision-maker needs to know is where this flat region lies and how it moves with the quantities that are uncertain at the time of the investment: the selling price, the cost of capital of the investor, and the shape of the daily price, which may change as solar penetration grows. The LCOE-minimizing and IRR-maximizing ratios, which are often reported, are lower bounds of this region, not the answer for a merchant investor.
+
+This paper provides that information for a general question: \emph{which ILR is most efficient for a given expectation of future prices?} Because all costs and revenues scale with the capacity of the connection, the answer does not depend on the size of the POI, provided that there is enough land for the modules; the results are reported for a reference POI of 100~MW. The contributions are: (i) a decision map of the NPV-optimal ILR and its 1\% NPV band against the selling price and the discount rate, computed with multi-year hourly data, with the LCOE- and IRR-optimal ratios as lower bounds (Sections~\ref{sec:method} and \ref{sec:map}); (ii) an analysis of solar cannibalization with a parametric duck curve showing that its effect on the ILR changes sign with the way the price is forecast, and historical evidence of the mechanism from the Spanish market (Section~\ref{sec:duck}); (iii) a robust choice of the ILR over price-level and price-shape scenarios, with expected NPV and minimax regret (Section~\ref{sec:robust}); and (iv) the placement of back-tests with hourly spot prices and forward-looking price cases on the map, illustrated with two contrasting markets as application examples, Monter\'ia (Colombia) and Madrid (Spain) (Section~\ref{sec:cases}). Section~\ref{sec:summary} compares the recommended ILR in five price situations and turns the results into a procedure for the decision-maker. Storage behind the same POI is left for a companion paper.
+
+\section{Related work}\label{sec:related}
+\paragraph{Inverter sizing.} The sizing ratio between the PV array and the inverter has been studied for two decades. Burger and R\"uther \cite{Burger2006} related it to the distribution of irradiance and temperature, Mondol et al. \cite{Mondol2006} showed that the optimum depends on climate, orientation, inverter performance and the PV-to-inverter cost ratio (about 1.0--1.5), and Chen et al. \cite{Chen2013} showed that it varies notably with location, incentives and electricity rates. Good and Johnson \cite{Good2016} analysed the operational effects of high ILRs with minute-level data (more time at maximum output, larger ramps, clipping attenuated by degradation), and Anderson et al. \cite{Anderson2022} showed that hourly models underestimate clipping, with a bias that grows with the ILR. For large plants, Deschamps and R\"uther \cite{Deschamps2019} optimized the ILR including overload losses and economic aspects, and V\"ais\"anen et al. \cite{Vaisanen2019} found LCOE-optimal ratios of 1.6--2.2 under Nordic irradiation. Bahloul and Khadem \cite{EnergyReports2024ILR} obtain an optimum of 1.45 with a benefit curve so flat that moving from the PVsyst design (1.47) to the optimum changes the annual benefit by less than 0.03\%. Habibi et al. \cite{Habibi2026} add soiling and find, among four ratios between 1.0 and 1.6, that 1.3 maximizes the NPV whereas 1.6 maximizes the IRR and minimizes the LCOE; Van Aken and Cesar \cite{VanAken2026} compare optimal designs under a feed-in limit of 50\% of the DC power; Menezes et al. \cite{Brazil2025} find LCOE-optimal ratios of 1.1--1.3 for modern inverters in 27 Brazilian cities; and with cable pooling the cost-optimal ratio is usually the upper bound considered, 2.0 \cite{CablePooling2025}. The median ILR of US utility-scale plants has stayed near 1.3 \cite{LBNL2024}, and the ratio is now co-optimized with storage \cite{Kaewnukultorn2024}.
+
+\paragraph{Economic metric, flat optima and market value.} Minimizing the LCOE behind a fixed connection leads to small ratios (1.10 for a 50~MW connection), whereas NPV-optimal designs with storage reach 1.29--1.44, which shows the limits of the LCOE as a sizing criterion \cite{LCOElimits2025}. Sipahi and Sezen \cite{Sipahi2026} find for a 10~MW plant that payback, IRR and LCOE are best at a DC/AC ratio of 1.275--1.30, that the NPV peaks at a higher ratio, and that all indicators stay within 0.9\% of their best values over 1.20--1.40. Bates \cite{Bates2019} proposes to add DC capacity in steps and to stop when the marginal IRR of a step falls below a threshold. In energy-system planning, near-optimal alternatives within a cost slack are generated with modelling-to-generate-alternatives methods \cite{DeCarolis2011,Pedersen2021}, and in corporate finance the choice between mutually exclusive projects of different scale is made by NPV, with the incremental IRR as its equivalent \cite{Brealey2020}. The value of PV falls as its penetration grows \cite{Hirth2013,LopezProl2020}; Bucher et al. \cite{Bucher2025} show that in a future Swiss market a grid connection of only 40\% of the PV capacity still realizes 97\% of the plant's market value.
+
+\paragraph{Gap.} Table~\ref{tab:lit} summarizes these works. Most report a single optimal ratio for a given price or tariff, or a range for a given set of assumptions. We found no study that maps the NPV-optimal ILR and its near-optimal band jointly against the selling price and the discount rate, analyses how cannibalization moves it depending on the way the price is forecast, chooses the ratio under price scenarios with explicit decision criteria, and tests the map with historical hourly market prices in more than one market.
+
+\begin{table}[tbp]
+\centering\small
+\caption{Studies on the sizing ratio of PV plants and on near-optimal designs. Price: optimum reported as a function of the selling price; Rate: as a function of the discount rate; Band: a near-optimal range is reported; Shape: effect of the hourly price shape or of cannibalization; Hist.: tested with historical hourly market prices. \checkmark: yes; (\checkmark): partly; --: no or not reported.}\label{tab:lit}
+\begin{tabular}{>{\raggedright}p{2.6cm}>{\raggedright}p{3.2cm}>{\raggedright}p{2.2cm}>{\centering}p{1.6cm}ccccc}
+\toprule
+Reference & Setting & Criterion & ILR & Price & Rate & Band & Shape & Hist. \\
+\midrule
+Mondol et al. \cite{Mondol2006}; Chen et al. \cite{Chen2013} & Grid-connected PV, several sites & Energy and cost & 1.0--1.5; site-dependent & (\checkmark) & -- & -- & -- & -- \\
+Good \& Johnson \cite{Good2016} & Utility-scale, minute data & Operation & -- & -- & -- & -- & -- & -- \\
+V\"ais\"anen et al. \cite{Vaisanen2019} & Utility-scale, Nordic climate & LCOE & 1.6--2.2 & -- & -- & -- & -- & -- \\
+Bahloul \& Khadem \cite{EnergyReports2024ILR} & Utility-scale case study & Annual benefit & 1.45 & -- & -- & -- & -- & -- \\
+Habibi et al. \cite{Habibi2026} & Utility-scale with soiling & NPV; IRR, LCOE & 1.3; 1.6 & -- & -- & -- & -- & -- \\
+Menezes et al. \cite{Brazil2025} & 27 Brazilian cities & LCOE, yield & 1.1--1.3 & -- & -- & -- & -- & -- \\
+Manzolini et al. \cite{LCOElimits2025} & 50~MW, fixed connection & LCOE vs.\ NPV & 1.10 (LCOE) & -- & -- & -- & -- & -- \\
+Sipahi \& Sezen \cite{Sipahi2026} & 10~MW licensed plant & NPV, IRR, payback, LCOE & 1.20--1.40 & -- & -- & \checkmark & -- & -- \\
+Bates \cite{Bates2019} & 10~MW$_{ac}$ example & Marginal IRR threshold & 1.35--1.47 & (\checkmark) & (\checkmark) & -- & -- & -- \\
+Bucher et al. \cite{Bucher2025} & Swiss PV, future market & Market value vs.\ connection & $\approx$2.5 & -- & -- & (\checkmark) & \checkmark & -- \\
+\midrule
+This paper & Any POI; Colombia and Spain & NPV, 1\% band; robust choice & 1.5--3.4 & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Method}\label{sec:method}
+\subsection{Clipped energy}
+Let $P^u_{pv,t}$ be the AC output per MW$_{dc}$ at hour $t$ of a multi-year series, already including system losses. For a plant of $P^{inst}_{pv}$ MW$_{dc}$ behind a POI of $P^{POI} = 100$~MW, the power injected is
+\begin{equation}
+P_{pv,t} = \min\left(P^u_{pv,t}\,P^{inst}_{pv},\; P^{POI}\right),
+\end{equation}
+and the energy and revenue of a year are the sums of $P_{pv,t}$ and $\lambda_t P_{pv,t}$ over its hours. The clipped share is $1 - W_s/(\bar W^u P^{inst}_{pv})$, where $W_s$ is the mean annual energy sold and $\bar W^u$ the mean annual energy per MW$_{dc}$ before clipping. The hourly series is used directly; an ``average year'' obtained by averaging the years hour by hour smooths the peaks and underestimates clipping. All series are in local civil time. Module degradation at a rate $d$ is modelled as a smaller effective plant: in year $t$ the energy and revenue are those of a plant of $P^{inst}_{pv}(1-d)^{t-1}$~MW$_{dc}$, so that degradation also reduces clipping \cite{Good2016}.
+
+\subsection{Economic metrics}
+With a first-year price $\lambda$ indexed at a rate $e$, and O\&M costs indexed at the same rate, the NPV at a discount rate $\rho$ over $n$ years is
+\begin{equation}\label{eq:npv}
+NPV(\rho) = \sum_{t=1}^{n}\frac{\left(W_{s,t}\lambda - OPEX\right)(1+e)^{t-1}}{(1+\rho)^{t}} - CAPEX,
+\end{equation}
+\begin{equation}\label{eq:capex}
+CAPEX = \left(C_{pv}P^{inst}_{pv} + C_{inv}P^{inv} + C_{grid}P^{POI}\right)S_C, \qquad P^{inv} = \max\left(P^{POI}, P^{inst}_{pv}/r_{inv}\right), \qquad OPEX = O\&M_{pv}\,P^{inst}_{pv},
+\end{equation}
+where $W_{s,t}$ is the energy of year $t$ with degradation, $C_{grid}$ the cost of the grid connection per MW of POI, and $r_{inv}$ the maximum DC/AC ratio of a commercial inverter: above $r_{inv}$ more inverter capacity is installed, with the export limited to the POI. The IRR is computed on the same cash flow (nominal, pre-tax). The asset levelized cost of electricity is defined as in our previous work \cite{DeOliveira2026},
+\begin{equation}\label{eq:lcoe}
+LCOE = \frac{CAPEX + OPEX/CRF_e}{W_s/CRF},
+\end{equation}
+with $CRF = i(1+i)^n/((1+i)^n-1)$, $CRF_e = (1+e)\,i_r(1+i_r)^n/((1+i_r)^n-1)$ and $i_r = (i-e)/(1+e)$: the O\&M cost grows with inflation, so its present value is $OPEX/CRF_e$, and the energy sold is discounted at $i$. The LCOE is a constant (non-indexed) price; an indexed first-year price $\lambda$ is equivalent to a constant price $\lambda\,CRF/CRF_e = 1.20\,\lambda$.
+
+\subsection{Independence from the size of the connection}\label{sec:scale}
+Every term of Eqs.~(\ref{eq:npv})--(\ref{eq:capex}) is proportional to $P^{POI}$ when the ILR is held fixed: the PV and O\&M costs and the energy are proportional to $P^{inst}_{pv} = ILR\cdot P^{POI}$, and the inverter and grid-connection costs to $P^{POI}$. Hence $NPV(ILR, P^{POI}) = P^{POI}\cdot NPV(ILR, 1)$, and the optimal ILR, its band and the IRR do not depend on the size of the connection. We assume that land is not a binding constraint and that unit costs do not change with the size of the plant; the results are reported for a reference POI of 100~MW, and NPV and CAPEX scale linearly.
+
+\subsection{Optimum and near-optimal band}\label{sec:band}
+For given $\lambda$ and $\rho$, the NPV-optimal size $P^*$ maximizes Eq.~(\ref{eq:npv}) by enumeration in steps of 1~MW$_{dc}$ between 100 and 450~MW$_{dc}$, and $ILR^* = P^*/P^{POI}$. At $P^*$ the last MW$_{dc}$ added earns exactly $\rho$. The near-optimal band is the set of sizes whose NPV is within 1\% of the maximum,
+\begin{equation}\label{eq:band}
+\mathcal{B}(\lambda,\rho) = \left\{P^{inst}_{pv} : NPV_{P}(\rho) \ge 0.99\,NPV_{P^*}(\rho)\right\},
+\end{equation}
+reported by its lower and upper ILR. The 1\% tolerance is of the order of the uncertainty of the yield estimate and of the CAPEX of a single project; it is a reporting device, not a decision rule. The decision map is $ILR^*(\lambda,\rho)$ and $\mathcal{B}(\lambda,\rho)$ on a grid of first-year prices between 40 and 200~\usd/MWh (step 5) and nominal discount rates between 5\% and 16\% (step 0.5\%). The discount rate is that of the investor: a utility financing on balance sheet, a leveraged project or an equity-only merchant developer face different rates, and the map shows the optimum of each. Two lower bounds are reported: the ILR that minimizes the LCOE, which ignores the price, and the ILR that maximizes the IRR at a given price, which ignores the scale of the investment.
+
+\subsection{Price shape and cannibalization}\label{sec:duckmethod}
+The flat-price map assumes that every MWh is sold at the same price. To represent a duck curve we shape the price with a month--hour profile $s_{mh}$ taken from the history of each market and depress it in the hours of high solar output:
+\begin{equation}\label{eq:duck}
+\lambda_t = \bar\lambda\;\frac{s_{m(t)h(t)}\exp\!\left(-k\,\bar u_{m(t)h(t)}\right)}{\langle s\,\exp(-k\,\bar u)\rangle},
+\end{equation}
+where $\bar u_{mh}$ is the mean PV output of the site in month $m$ and hour $h$, normalized to a mean of one, and the denominator keeps the mean price at $\bar\lambda$. The intensity $k$ is set so that the capture factor of a plant with ILR~1, its captured price divided by the mean price, takes a target value between the historical one and 0.6; $k = 0$ is the historical shape. The effect of cannibalization on the ILR depends on what is held constant, so two comparisons are made: at \emph{equal average price} ($\bar\lambda = 85$~\usd/MWh), the case of a forecast of the baseload price, and at \emph{equal capture price} (the price captured by an ILR-1 plant held at 85~\usd/MWh), the case of a forecast of the solar capture price or of a solar PPA benchmark. For each case the ratio between the price captured by the marginal block of DC capacity (the last 20~MW$_{dc}$ below $P^*$) and the average price captured by the plant measures whether the marginal energy is worth more or less than the average.
+
+\subsection{Robust choice}\label{sec:robustmethod}
+The price level and the price shape are uncertain when the plant is built. We consider nine scenarios, the combinations of three price levels (60, 85 and 120~\usd/MWh) and three shapes (historical, and capture factors of 0.8 and 0.6 at equal average price), and compare three choices at $\rho = 7.7\%$: the optimum of the central scenario (85, historical shape), the size that maximizes the expected NPV with equal weights, and the size that minimizes the maximum regret, where the regret of a size in a scenario is the NPV lost against the optimum of that scenario.
+
+\subsection{Price frames}\label{sec:frames}
+The flat-price map uses an indexed first-year price $\lambda$ and nominal discounting. The back-tests and forward looks use hourly prices in constant 2024 dollars, discounted at the real rate $r = (1+i)/(1+e) - 1 = 5.07\%$. A constant real price $p$ is equivalent to an indexed first-year price $\lambda = (1+e)\,p$; this factor is used when real captured prices are placed on the map.
+
+\section{Application examples and data}\label{sec:data}
+\paragraph{Monter\'ia, Colombia.} The plant is located in Monter\'ia (C\'ordoba; 8.759$^\circ$N, 75.874$^\circ$W) and connects to a 115~kV busbar; the reference POI is 100~MW. Hourly output per kW$_{dc}$ for 2005--2023 was obtained from PVGIS with the ERA5 database \cite{PVGIS}, with optimized tilt and azimuth and 19\% system losses; the series, in UTC, was shifted to local time (UTC$-5$). The average yield is 1\,265~kWh/kW$_{dc}$ per year, with a peak of 0.71 per unit. The hourly national spot price published by XM for 2005--2023 \cite{XMbolsa}, in nominal COP/kWh, was deflated with the consumer price index of DANE \cite{DANEipc} to 2024 pesos (mid-year approximation) and converted at 4\,071~COP/\usd, the 2024 average of the daily representative market rate (TRM) of the Banco de la Rep\'ublica \cite{BanRepTRM}.
+
+\paragraph{Madrid, Spain.} The same plant is placed in Madrid (40.4$^\circ$N, 3.7$^\circ$W). Hourly output per kW$_{dc}$ comes from PVGIS-SARAH3 for 2007--2023 \cite{PVGIS}, in CET; it was shifted by one hour during summer time to match the civil time of the OMIE day-ahead prices for 2007--2023 \cite{OMIE}, which were deflated with the Spanish CPI \cite{INEipc} to 2024 euros and converted at 1.1~\usd/EUR, a modelling assumption used throughout this family of studies; with the 2024 average of the ECB reference rate, 1.082~\usd/EUR \cite{ECBfx}, the optimal ILR of the Madrid back-test changes from 2.05 to 2.03. The yield is 1\,538~kWh/kW$_{dc}$ and the peak 0.90 per unit.
+
+\paragraph{Costs.} The costs follow the Ember benchmark \cite{Rangelova2025} (Table~\ref{tab:data}): the PV cost of 388~\usd/kW$_{dc}$ comprises modules, balance of system and installation \cite{IRENA2024}, the inverter costs 48~\usd/kW with a maximum DC/AC ratio of 2.0, the grid connection 76~\usd/kW of POI, soft costs add 10\%, and the modules degrade at 0.5\%/year. The analysis is pre-tax and does not model capacity remuneration. The base nominal discount rate is 7.7\%; the map covers 5--16\%.
+
+\begin{table}[htbp]
+\centering
+\caption{Data of the case studies.}\label{tab:data}
+\begin{tabular}{lll}
+\toprule
+POI capacity (reference; results scale linearly) & $P^{POI}$ & 100 MW \\
+PV cost & $C_{pv}$ & 388 \usd/kW$_{dc}$ \\
+Inverter cost, maximum DC/AC ratio & $C_{inv}$, $r_{inv}$ & 48 \usd/kW, 2.0 \\
+Grid connection & $C_{grid}$ & 76 \usd/kW of POI \\
+Soft costs & $S_C$ & 1.10 \\
+O\&M & $O\&M_{pv}$ & 12.5 \usd/kW$_{dc}$-year \\
+Degradation & $d$ & 0.5\%/year \\
+Base discount rate, lifetime & $i$, $n$ & 7.7\%, 20 years \\
+Indexation of price and O\&M & $e$ & 2.5\%/year \\
+Capital recovery factors & $CRF$, $CRF_e$ & 0.09959, 0.08276 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The decision map}\label{sec:map}
+\subsection{NPV against ILR and the role of clipping}
+Fig.~\ref{fig:bands} shows the normalized NPV against the ILR for first-year prices of 50, 85 and 175~\usd/MWh at 7.7\%. Clipping exceeds 0.5\% of the DC energy from an ILR of 1.74 in Monter\'ia and 1.39 in Madrid, whose resource is larger and peakier; at an ILR of 2.0 it is 3.0\% and 14.6\%, and at 2.5 it is 11.6\% and 26.1\% (Fig.~\ref{fig:bands}c). Beyond the start of clipping each MW$_{dc}$ sells less energy than the previous one, and the NPV flattens: at 85~\usd/MWh the 1\% band spans 0.40 in ILR in Monter\'ia and 0.35 in Madrid, about 40~MW$_{dc}$ per 100~MW of POI, and it widens with the price, because the curve flattens as the optimum moves into the clipped region. The optimum lies well above the minimum-LCOE ratio (1.78 and 1.41, dotted lines): the LCOE ignores the revenue from the extra energy, so it understates the optimal size more the higher the price.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_npv_bands.pdf}
+\caption{(a, b) NPV at 7.7\%, normalized by its maximum, against the ILR behind a 100~MW POI for first-year prices of 50, 85 and 175~\usd/MWh; dots: optimum; shaded: 1\% band; dotted line: minimum LCOE. (c) Clipped energy as a share of the DC yield.}\label{fig:bands}
+\end{figure}
+
+\subsection{Price and discount rate}
+Fig.~\ref{fig:map} is the decision map and Table~\ref{tab:map} gives its values at selected points. The optimal ILR rises with the price and falls with the discount rate, and the price dominates: from 85 to 175~\usd/MWh it rises by 0.94 in Monter\'ia (2.43 to 3.37) and 0.90 in Madrid (2.00 to 2.90), whereas raising the discount rate from 7.7\% to 12\% lowers it by 0.25 and 0.23, and to 15\% by 0.40 and 0.35. A higher rate shifts the band but does not leave it far behind: the optimum at 12\% lies at the lower edge of the 1\% band at 7.7\% (2.18 against 2.24 in Monter\'ia, 1.77 against 1.81 in Madrid). Investors with different costs of capital therefore choose different but overlapping designs, whereas uncertainty about the price moves the optimum by more than the width of the band. The grey region is where no size has a positive NPV: below about 45~\usd/MWh in Monter\'ia and 38~\usd/MWh in Madrid at 7.7\% (Table~\ref{tab:bounds}), and below 50~\usd/MWh at rates of 10\% or more in Monter\'ia.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_decision_map.pdf}
+\caption{Decision map: NPV-optimal ILR against the first-year flat price (indexed at 2.5\%/year) and the nominal discount rate. Grey: no size with positive NPV. Star: base case (85~\usd/MWh, 7.7\%).}\label{fig:map}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Points of the decision map: optimal ILR with its 1\% band, NPV and CAPEX (M\usd), nominal IRR (\%) and clipped energy (\% of the DC yield) at the optimum.}\label{tab:map}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ll lrrrr lrrrr}
+\toprule
+ & & \multicolumn{5}{c}{Monter\'ia} & \multicolumn{5}{c}{Madrid} \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-12}
+$\rho$ (\%) & $\lambda$ & ILR$^*$ (band) & NPV & CAPEX & IRR & Clip. & ILR$^*$ (band) & NPV & CAPEX & IRR & Clip. \\
+\midrule
+\tabin{tab_map.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lower bounds: LCOE and IRR}
+The minimum-LCOE ratio is independent of the price and the IRR-maximizing ratio grows only slowly with it, so both are well below the NPV optimum of a merchant plant (Table~\ref{tab:bounds}). At 85~\usd/MWh the IRR-maximizing plant (ILR 1.84 and 1.45) earns 1.5--2.3 points more IRR than the NPV-optimal one, but gives up 11\% of the NPV; it is the right size only for an investor whose capital is rationed and who can place the capital saved in other projects with the same IRR \cite{Brealey2020}. The IRR at the optimum falls slightly as the discount rate falls (Table~\ref{tab:map}): the IRR is a consequence of the size chosen, not a criterion for choosing it.
+
+\begin{table}[htbp]
+\centering
+\caption{Lower bounds of the decision: minimum-LCOE ILR and LCOE (constant \usd/MWh), break-even first-year flat price at 7.7\% (no size has NPV $>0$ below it), IRR-maximizing ILR at 85~\usd/MWh with its IRR (\%) and the NPV given up against the optimum (\%).}\label{tab:bounds}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{2}{c}{Minimum LCOE} & Break-even & \multicolumn{3}{c}{Maximum IRR, 85~\usd/MWh} & NPV-optimal \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-7}
+Site & ILR & LCOE & price & ILR & IRR & NPV lost & ILR at 85 \\
+\midrule
+\tabin{tab_bounds.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cannibalization}\label{sec:duck}
+Historically, PV captured slightly more than the average price in both markets: the capture factor of an ILR-1 plant with the month--hour profile is 1.06 in Monter\'ia and 1.04 in Madrid. Fig.~\ref{fig:duck} shows the optimal ILR as the capture factor falls to 0.6. At equal average price the duck curve lowers the optimum, from 2.45 to 2.00 in Monter\'ia and from 2.00 to 1.69 in Madrid at a capture factor of 0.6, because all the energy of the plant is worth less. At equal capture price it raises the optimum, from 2.39 to 2.64 and from 2.00 to 2.19. The reason is the position of the marginal energy: the DC capacity added near the optimum sells mainly in the shoulder hours and on cloudy days, outside the hours depressed by the duck curve, so its value falls less than that of the average solar energy. The ratio between the price captured by the marginal block and the average price captured by the plant rises from 0.97 to 1.18 in Monter\'ia and from 1.01 to 1.25 in Madrid as the capture factor falls to 0.6 at equal capture price. The same ordering holds at 12\%. The effect of cannibalization on the ILR therefore has no definite sign: it depends on whether the price that the decision-maker forecasts is an average price or a solar capture price.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_duck.pdf}
+\caption{NPV-optimal ILR against the capture factor of an ILR-1 plant (Eq.~\ref{eq:duck}), at equal average price (85~\usd/MWh) and at equal ILR-1 capture price (85~\usd/MWh), for discount rates of 7.7\% and 12\%. Dotted line: historical month--hour profile. Missing points: no size with positive NPV.}\label{fig:duck}
+\end{figure}
+
+The Spanish market provides historical evidence of the mechanism (Fig.~\ref{fig:marginal}). For each year of OMIE prices we computed the capture factor of the plant at its base optimum and the ratio between the price captured by its last 20~MW$_{dc}$ and its average captured price. Up to 2019 the capture factor was 1.02--1.09 and the ratio 0.98--1.02; as solar capacity grew, the capture factor fell to 0.98, 0.93, 0.90 and 0.82 in 2020--2023 and the ratio rose to 1.02, 1.05, 1.05 and 1.13 (correlation $-0.94$). In Monter\'ia, without a duck curve, the ratio was below one in most years (0.87--1.05), probably because the evening peak, which PV does not reach, carries the highest prices of the day.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=8cm]{fig_marginal.pdf}
+\caption{Ratio between the price captured by the last 20~MW$_{dc}$ of the plant and its average captured price against its capture factor, one point per year of spot prices (real 2024 \usd), at the base optimum of each site.}\label{fig:marginal}
+\end{figure}
+
+\section{Robust choice}\label{sec:robust}
+Fig.~\ref{fig:robust} and Table~\ref{tab:robust} compare the three choices of Section~\ref{sec:robustmethod}. The scenario optima range from 1.94 to 2.86 in Monter\'ia (at 60~\usd/MWh with a capture factor of 0.6 no size is profitable) and from 1.45 to 2.38 in Madrid, a range much wider than the 1\% band. The size that maximizes the expected NPV and the minimax-regret size are close to each other and 0.07--0.21 below the central optimum (2.30 and 2.24 against 2.45 in Monter\'ia; 1.93 and 1.91 against 2.00 in Madrid). The asymmetry has the same cause as the flat NPV: in the low-price and strong-duck scenarios the last MW$_{dc}$ loses money, whereas in the high-price scenarios a smaller plant gives up little. Sizing for the central case costs little in expected NPV (0.6 and 0.1~M\usd) whereas the minimax-regret size reduces the maximum regret by a third (12.0 against 18.0~M\usd) and a quarter (6.9 against 9.2~M\usd). Under uncertainty about the price, the robust size lies in the lower half of the band of the central case.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_robust.pdf}
+\caption{Mean NPV over nine price-level and price-shape scenarios (solid) and maximum regret (dashed) against the ILR, at 7.7\%. Dotted lines: optimum of the central scenario, maximum expected NPV and minimax regret.}\label{fig:robust}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Robust choice over nine scenarios (first-year price 60, 85 and 120~\usd/MWh; historical shape and capture factors of 0.8 and 0.6 at equal average price), 7.7\%: ILR, mean NPV and maximum regret (M\usd).}\label{tab:robust}
+\small
+\begin{tabular}{llccc}
+\toprule
+Site & Choice & ILR & Mean NPV & Max regret \\
+\midrule
+\tabin{tab_robust.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Historical and future price cases on the map}\label{sec:cases}
+\paragraph{Back-tests.} Each site was paired hour by hour, in local time, with its spot prices: XM 2005--2023 for Monter\'ia (mean 70.5~\usd/MWh in 2024 dollars) and OMIE 2007--2023 for Madrid (mean 93.2~\usd/MWh). The plant is built with 2024 costs, so the test isolates the effect of the hourly price level and shape, not a historical investment decision. With the prices of the whole history (year 20 repeats the mean), the optimal ILR is 2.24 in Monter\'ia (NPV 79.1~M\usd) and 2.05 in Madrid (NPV 163.2~M\usd). Repeating the prices of a single year over the lifetime and placing each year on the map at $(1+e)$ times the real price captured by a 240~MW$_{dc}$ plant tests whether the flat-price map predicts the optimum of an hourly price series (Fig.~\ref{fig:backtest}). In Monter\'ia the yearly optima lie on or slightly below the map, with a mean deviation of $-4.5$~MW$_{dc}$ and a mean absolute deviation of 5.4~MW$_{dc}$ (maximum 20.4~MW$_{dc}$ in 2016, an El Ni\~no year); in 2006, 2011 and 2017 no size is profitable. In Madrid the mean deviation is $+1.2$ and the mean absolute deviation 3.4~MW$_{dc}$; up to 2020 the deviations are within 3~MW$_{dc}$, and in 2021--2023 the optima lie above the map by 8, 19 and 6~MW$_{dc}$, as expected from the rising marginal value of Section~\ref{sec:duck}. The map placed at the capture price is thus a good predictor, within a fraction of the 1\% band, as long as cannibalization is moderate; with a strong duck curve it underestimates the optimum.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_backtest.pdf}
+\caption{Back-tests: NPV-optimal ILR when the hourly prices of one year (real 2024 \usd) are repeated over the lifetime (squares), prediction of the decision map at $(1+e)$ times the price captured by a 240~MW$_{dc}$ plant (grey), and optimum with the whole history (dashed). Missing squares: no size with positive NPV.}\label{fig:backtest}
+\end{figure}
+
+\paragraph{Forward looks.} For a plant built in 2027 in Monter\'ia, PV output is a typical meteorological year built from the local-time series with the Finkelstein--Schafer statistic \cite{Finkelstein1971,Hall1978}. The future price is the annual marginal cost of the Colombian planning unit (UPME), shaped hour by hour with the historical month--hour profile and taken as constant dollars: UPME-23/37 (Scenario 1 \cite{UPME2023}, held at the 2033--2037 mean after 2037; it includes charges such as CERE and FAZNI, so it may overstate merchant revenue) and UPME-25/39 (reference scenario \cite{UPME2025}, capped at the scarcity activation price, about 234~\usd/MWh, a cap that binds in 11 of the 20 years). A duck-curve variant applies Eq.~(\ref{eq:duck}) with a capture factor at ILR 1 that falls linearly to 0.80 in 2040, at equal annual mean. For Madrid, two hourly scenarios in constant 2024 euros are used: SRM-27/47, a regression forecast \cite{Naval2025}, and TYNDP-27/47, built from the ENTSO-E TYNDP 2024 National Trends scenarios \cite{TYNDP2024}. Table~\ref{tab:future} gives the results. UPME-23/37 lies near the break-even of the map: the plant is marginally profitable at ILR 1.92, and not at all with a duck curve. UPME-25/39, a stress scenario of insufficient expansion, behaves like a high flat price; the duck curve lowers the optimum from 3.23 to 3.10, and the map at the levelized captured price predicts 3.45 and 3.15, the first one too high because the price path rises over the lifetime and late revenue weighs less. The Spanish scenarios are extreme for stand-alone PV: the price is zero in 47\% and 37\% of the hours, which hold 84\% and 73\% of the PV energy, and no size is profitable. Under such scenarios the value of the POI depends on storage, not on the ILR.
+
+\begin{table}[htbp]
+\centering
+\caption{Plant built in 2027 (real 2024 \usd, 20 years, $r = 5.07\%$): levelized price captured at the optimum (\usd/MWh), optimal ILR, prediction of the decision map at $(1+e)$ times that price, and NPV (M\usd).}\label{tab:future}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Site & Price case & Captured price & ILR$^*$ & Map & NPV \\
+\midrule
+\tabin{tab_future.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sensitivity.} Table~\ref{tab:sens} gives the optimal ILR at 85~\usd/MWh and 7.7\% under changes of the cost and technical assumptions. The PV cost moves it most ($-0.16$ to $+0.22$ in Monter\'ia for $\pm$25\%), followed by the lifetime; the grid-connection cost, which is fixed per MW of POI, changes the NPV but not the size; degradation raises the optimum slightly, because it shrinks the effective plant over time; and the maximum DC/AC ratio of the inverter matters little, because the extra inverter capacity is cheap. All changes are within or near the 1\% band of the base case.
+
+\begin{table}[htbp]
+\centering
+\caption{Sensitivity of the optimal ILR at 85~\usd/MWh and 7.7\%.}\label{tab:sens}
+\small
+\begin{tabular}{lcc}
+\toprule
+Case & Monter\'ia & Madrid \\
+\midrule
+\tabin{tab_sens.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Summary of results: a procedure for the decision-maker}\label{sec:summary}
+The two sites share the shape of every result and differ in its level. Madrid has a 22\% larger and peakier resource, so clipping starts at a lower ILR and every optimum is 0.4--0.5 lower than in Monter\'ia at the same price and rate; at low and moderate prices its NPV is higher, and its break-even price is lower (38 against 45~\usd/MWh). Monter\'ia shows what happens without a duck curve: PV captures more than the average price, the evening peak makes the marginal energy slightly less valuable than the average, and the flat-price map predicts the hourly optimum within a few MW$_{dc}$. Madrid shows what happens as cannibalization grows: the capture factor falls, the marginal energy becomes more valuable than the average, and the hourly optimum moves above the map.
+
+Table~\ref{tab:summary} gives the recommended ILR in five price situations. Three conclusions follow. First, the recommended ILR is set mainly by the expected price: it goes from no investment (Monter\'ia) or 1.52 (Madrid) at 43~\usd/MWh to 3.37 and 2.90 at 175~\usd/MWh, and the past spot prices, with means of 70.5 and 93.2~\usd/MWh, place both sites near 2.0--2.25. Second, the forecasts lead to the same ILR as a flat price of similar level only if the hourly shape is neutral: UPME-25/39, with a mean of 174~\usd/MWh, gives 3.23 against 3.37 at a flat 175~\usd/MWh, because its rising path weighs late revenue less; UPME-23/37, with a mean of 45.5~\usd/MWh, is marginally profitable at 1.92, close to the break-even of 45~\usd/MWh. Third, the hourly shape can remove the investment altogether: a duck curve makes UPME-23/37 unprofitable, and in the Spanish scenarios zero prices in the solar hours leave no profitable ILR despite mean prices of 34--42~\usd/MWh, close to the 43~\usd/MWh at which a flat price still supports an ILR of 1.52. The bands are narrow at low prices (0.08--0.11 in ILR) and wide at high prices (0.75--0.9): near the break-even the ILR must be chosen with care, whereas at high prices practical constraints can be accommodated at a negligible cost.
+
+\begin{table}[htbp]
+\centering
+\caption{Recommended ILR (NPV-optimal, with its 1\% band) in five price situations, at 7.7\% nominal (5.07\% real for the hourly series). Price: first-year flat price indexed at 2.5\%/year for situations 1--3, and mean of the hourly series in constant 2024 \usd/MWh for situations 4--5. Not built: no ILR has a positive NPV. The ILR does not depend on the size of the POI.}\label{tab:summary}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Monter\'ia} & \multicolumn{2}{c}{Madrid} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Situation & Price & ILR$^*$ (band) & Price & ILR$^*$ (band) \\
+\midrule
+\tabin{tab_summary.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results suggest a procedure in four steps.
+\begin{enumerate}
+\item \emph{Locate the band.} Read the optimal ILR and its 1\% band on the decision map at the forecast price and the investor's discount rate. The minimum-LCOE and maximum-IRR ratios are lower bounds, not answers.
+\item \emph{Use the right price.} If the forecast is a baseload price, convert it to the plant's capture price before entering the map; if it is a solar capture price, enter it directly, knowing that under strong cannibalization the map understates the optimum.
+\item \emph{Price uncertainty matters more than the rate.} The price moves the optimum by more than the band, and the discount rate by less. A wide price range calls for a scenario analysis rather than a point estimate.
+\item \emph{Under uncertainty, choose in the lower half of the band.} Maximizing the expected NPV or minimizing the maximum regret over price-level and price-shape scenarios gives a size 0.1--0.2 below the central optimum, at almost no cost in expected NPV and with a lower maximum regret.
+\end{enumerate}
+
+\section{Discussion and limitations}\label{sec:discussion}
+The decision map does not replace a project model, but it tells the decision-maker where to look and how sensitive the answer is. Its main message is that behind a fixed POI the ILR is not a technical parameter to be set at a conventional value of 1.2--1.4: for merchant plants with current module costs the NPV-optimal ratios are around 2--2.5 at moderate prices and higher at high prices, with bands wide enough to accommodate practical constraints such as land, inverter limits or the preferences of lenders at a negligible cost. The flatness of the NPV also explains why designs chosen with different criteria differ so much in the literature.
+
+Limitations: (i) the costs are a single benchmark at the low end for utility-scale PV; (ii) hourly data underestimate clipping at high ILR \cite{Anderson2022}, which would lower the optima, and the two resource databases (ERA5 and SARAH3) are not equivalent; (iii) fixed tilt only; single-axis tracking changes the profile and the clipping; (iv) the analysis is pre-tax, without capacity remuneration, debt structure or taxes, which enter only through the discount rate; (v) the duck curve is stylized, the UPME projections are annual means assumed in constant dollars, and the Spanish future series are extreme scenarios; (vi) the CPI series are annual and the deflation uses a mid-year approximation; (vii) clipped energy is lost, whereas storage behind the same POI would recover part of it, which is the subject of a companion paper.
+
+\section{Conclusions}\label{sec:conclusions}
+\begin{itemize}
+\item The optimal ILR does not depend on the size of the grid connection, so the question is general: which ILR is most efficient for a given price expectation. At 7.7\% the answer goes from no investment (Monter\'ia) or 1.52 (Madrid) at 43~\usd/MWh to 3.37 and 2.90 at 175~\usd/MWh; past spot prices give 2.24 and 2.05; the UPME forecasts give 1.92 or 3.23 depending on the edition, and the Spanish forecasts leave no profitable ILR.
+\item Behind a POI of fixed capacity the NPV of a PV plant is flat around its maximum, so the decision is a band of near-equivalent ILRs. At 85~\usd/MWh and 7.7\% the optimal ILR is 2.43 (band 2.24--2.64) in Monter\'ia and 2.00 (1.81--2.16) in Madrid, well above the minimum-LCOE ratios of 1.78 and 1.41 and the maximum-IRR ratios of 1.84 and 1.45, which give up about 11\% of the NPV.
+\item The decision map shows that the price dominates: from 85 to 175~\usd/MWh the optimal ILR rises by about 0.9, whereas a discount rate of 12\% instead of 7.7\% lowers it by about 0.25, to the lower edge of the band.
+\item Cannibalization lowers the optimal ILR at equal average price and raises it at equal capture price, because the marginal DC capacity sells shoulder-hour energy that keeps its value; OMIE prices of 2020--2023 show the marginal-to-average ratio rising as the capture factor falls.
+\item Under price-level and price-shape uncertainty, the expected-NPV and minimax-regret sizes lie 0.1--0.2 below the central optimum, reducing the maximum regret by a quarter to a third at almost no cost in expected NPV. Back-tests with hourly spot prices confirm the map within a few MW$_{dc}$ when cannibalization is moderate.
+\end{itemize}
+
+\section*{Data availability}
+{\sloppy The hourly PV series of Monter\'ia and Madrid, the XM and OMIE price series, the future price series, the TMY, the scripts and the results are available at \url{https://github.com/pmdeoliveiradejesus/PVutility_sizing}. The scripts \texttt{run\_v4.py}, \texttt{make\_figs\_v4.py} and \texttt{make\_tables\_v4.py} reproduce every number, table and figure; \texttt{u1core.py} documents the time conventions and \texttt{u1map.py} the cost model and the optimum and band.\par}
+
+\section*{Declaration of generative AI and AI-assisted technologies in the research and writing process}
+During the preparation of this work the author used Claude (Anthropic) to replicate the original spreadsheet model in Python, write and check the analysis scripts, produce the figures and draft and edit the text, and Perplexity (Perplexity AI) to support the search of the literature and the retrieval of bibliographic data. The author verified the state of the art, the research gap and every reference manually with the advanced search of Google Scholar, checked the numerical results, and reviewed and edited the whole content. The author takes full responsibility for the content of the publication.
+
+\bibliography{mybibfile}
+\end{document}
