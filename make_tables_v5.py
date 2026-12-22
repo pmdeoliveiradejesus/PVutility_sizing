@@ -42,7 +42,8 @@ for s in S:
     L.append(f"{N[s]} & {h['years'][0]}--{h['years'][1]} & {h['mean_price']:.1f} & {band(h)} & {h['NPV']:.1f} & {h['dev_capture']['bias']:+.1f} & {h['dev_capture']['mad']:.1f} & {h['dev_capture']['max']:.0f} & {h['dev_marginal']['mad']:.1f} & {h['dev_marginal']['max']:.0f} \\\\")
 w('tab_history.tex', '\n'.join(L))
 L = []
-RL = {'past_hourly': 'Optimum with the previous five years of hourly prices', 'past_flat_capture': 'Map at the previous five years\' capture price',
+RL = {'past_hourly': 'Optimum with the previous five years of hourly prices', 'past_marginal_fixed_point': 'Rule: fixed point at the previous five years\' marginal capture price',
+      'past_flat_capture': 'Map at the previous five years\' plant capture price', 'central_flat85': 'Fixed ILR from the flat map at 85 \\usd/MWh',
       'LCOE_min': 'Minimum-LCOE ratio', 'ILR_1.3': 'Conventional ratio, ILR 1.3'}
 for key, lab in RL.items():
     row = [lab]

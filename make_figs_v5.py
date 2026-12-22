@@ -27,22 +27,26 @@ for s, ls in (('monteria', '-'), ('madrid', '--')):
 ax[2].set_xlim(1, 4.5); ax[2].set_ylim(0, 50); ax[2].set_xlabel('ILR'); ax[2].set_ylabel('Clipped energy (% of DC yield)'); ax[2].legend(frameon=False); ax[2].set_title('Clipping', fontsize=10)
 save(f, 'fig_npv_bands')
 
-# Fig 2: the marginal-yield rule. (a) marginal yield curves with thresholds; (b) collapse of the whole map + sensitivities
-f, ax = plt.subplots(1, 2, figsize=(11, 3.8))
+# Fig 2: the marginal-yield rule. (a) weighted marginal yield w_rho with kinked thresholds; (b) collapse of the whole map
+f, ax = plt.subplots(1, 2, figsize=(11, 3.9))
+cdc0, cdc1 = R['c_dc'][str(I)], m.c_dc(I, above_inv=True)
 for s in ('monteria', 'madrid'):
-    mc = R[s]['marginal_yield_curve']; x = np.array(mc['ilr']); w = np.array(mc['w'])
-    sel = (x >= 1.0) & (x <= 4.5); ax[0].plot(x[sel], w[sel], color=SC[s], lw=1.8, label=SHORT[s])
+    mc = R[s]['marginal_yield_curve']; x = np.array(mc['ilr']); w = np.array(mc['w']); sel = (x >= 1.0) & (x <= 4.5)
+    ax[0].plot(x[sel], w[sel], color=SC[s], lw=0.9, ls=':', alpha=0.8)
+    wc = R[s]['weighted_yield_curve']; ax[0].plot(wc['ilr'], wc['w'], color=SC[s], lw=1.8, label=f"{SHORT[s]}: $w_\\rho$ (dotted: unweighted $w$)")
+xx = np.linspace(1, 4.5, 400)
 for lam, ls in ((50, ':'), (85, '--'), (175, '-.')):
-    ws = 1e3*R['c_dc'][str(I)]/lam; ax[0].axhline(ws, color='0.4', lw=0.9, ls=ls); ax[0].text(4.45, ws+18, f'w* at {lam} US$/MWh', ha='right', fontsize=8, color='0.3')
-ax[0].set_xlim(1, 4.5); ax[0].set_ylim(0, 1700); ax[0].set_xlabel('ILR'); ax[0].set_ylabel('Marginal yield w (kWh per kWdc per year)')
-ax[0].legend(frameon=False, loc='upper right', bbox_to_anchor=(1, 0.8)); ax[0].set_title('(a) Marginal yield of the last kWdc', fontsize=10)
+    ws = 1e3*np.where(xx > 2.0, cdc1, cdc0)/lam; ax[0].plot(xx, ws, color='0.4', lw=0.9, ls=ls); ax[0].text(4.45, ws[-1]+18, f'w* at {lam} US$/MWh', ha='right', fontsize=8, color='0.3')
+ax[0].set_xlim(1, 4.5); ax[0].set_ylim(0, 1700); ax[0].set_xlabel('ILR'); ax[0].set_ylabel('Marginal yield (kWh per kWdc per year)')
+ax[0].legend(frameon=False, loc='upper right', bbox_to_anchor=(1, 0.8), fontsize=7.5); ax[0].set_title('(a) Weighted marginal yield and thresholds at 7.7%', fontsize=10)
+lam_d = np.linspace(38, 210, 300)
 for s, mk in (('monteria', 'o'), ('madrid', 's')):
     z = np.load(c.path('results', f'map_{s}.npz')); ok = ~np.isnan(z['ILR'])
     ax[1].scatter(z['WSTAR'][ok], z['ILR'][ok], s=6, marker=mk, color=SC[s], alpha=0.35, label=f'{SHORT[s]}: {ok.sum()} map points (price x rate)')
-    mc = R[s]['marginal_yield_curve']; x = np.array(mc['ilr']); w = np.array(mc['w']); sel = (x >= 1.3) & (x <= 4.5)
-    ax[1].plot(w[sel], x[sel], color=SC[s], lw=1.2)
-ax[1].set_xscale('log'); ax[1].set_xlim(180, 1500); ax[1].set_xlabel('Threshold yield w* = c_DC / price (kWh per kWdc per year)'); ax[1].set_ylabel('NPV-optimal ILR*')
-ax[1].legend(frameon=False, loc='upper right'); ax[1].set_title('(b) All prices and discount rates collapse on w(ILR)', fontsize=10)
+    W0 = np.array(R[s]['weighted_yield_curve']['w']); yy = [m.rule_from_curve(W0, l, I) for l in lam_d]
+    ax[1].plot(1e3*cdc0/lam_d, yy, color=SC[s], lw=1.2)
+ax[1].set_xscale('log'); ax[1].set_xlim(180, 1500); ax[1].set_xlabel('Threshold yield $w^* = c_{dc}/\\lambda$ (kWh per kWdc per year)'); ax[1].set_ylabel('NPV-optimal ILR*')
+ax[1].legend(frameon=False, loc='upper right'); ax[1].set_title('(b) All prices and discount rates: one curve per site', fontsize=10)
 save(f, 'fig_rule')
 
 # Fig 3: duck curve, two framings, with the prediction from the marginal capture price
@@ -66,7 +70,8 @@ for k, s in enumerate(('monteria', 'madrid')):
     ax[k].plot(d.year, d.marg_rel_mean, 's-', color=SC[s], ms=3.5, lw=1.5, label='marginal capture price / mean price')
     ax[k].axhline(1, color='0.75', lw=0.8); ax[k].set_title(NAME[s], fontsize=10); ax[k].set_xlabel('Year of spot prices')
     ax[k].xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
-ax[0].set_ylabel('Ratio to the mean spot price'); ax[0].legend(frameon=False, loc='lower left')
+ax[0].set_ylabel('Ratio to the mean spot price')
+for a_ in ax: a_.legend(frameon=False, loc='lower left', fontsize=8)
 save(f, 'fig_history')
 
 # Fig 5: robust choice: max regret for the three scenario sets

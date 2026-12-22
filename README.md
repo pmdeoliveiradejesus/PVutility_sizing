@@ -5,7 +5,7 @@ Companion code and data of *"How much DC capacity behind a fixed grid connection
 ## Reproduce
 ```
 pip install numpy pandas matplotlib numpy_financial
-python run_v5.py          # every number -> results/results_v5.json, results/*.csv, results/map_*.npz (~15 s)
+python run_v5.py          # every number -> results/results_v5.json, results/*.csv, results/map_*.npz (about 15 s)
 python make_figs_v5.py    # figures/ (pdf, png)
 python make_tables_v5.py  # paper/tab_*.tex
 cp figures/*.pdf paper/ && cd paper && pdflatex SizingPV_POI_v5 && bibtex SizingPV_POI_v5 && pdflatex SizingPV_POI_v5 && pdflatex SizingPV_POI_v5

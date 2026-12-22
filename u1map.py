@@ -69,6 +69,18 @@ def marginal_yield(Wc):
     """dW/dP on the fine grid: MWh per MWdc-yr = kWh per kWdc-yr."""
     return np.gradient(Wc, PG)
 
+def weighted_yield(Wc, rho, k=COST, nn=n):
+    """w_rho(P) on the decision grid P: marginal yield weighted by degradation and discounting (kWh/kWdc-yr)."""
+    t = np.arange(nn); g = ((1+e)**t)/(1+rho)**(t+1); f = (1-k['deg'])**t
+    wp = marginal_yield(Wc)
+    return np.array([(g*f*np.interp(x*f, PG, wp)).sum() for x in P])/g.sum()
+
+def rule_from_curve(weff, lam, rho, k=COST, nn=n):
+    """ILR from a given weighted curve weff (on P) and the kinked annualized cost at rho."""
+    cost = np.where(P > k['ilr_inv']*POI, c_dc(rho, k, nn, True), c_dc(rho, k, nn, False))
+    ok = weff*lam/1e3 >= cost
+    return P[np.where(ok)[0].max()]/POI if ok.any() else np.nan
+
 def rule_ilr(Wc, lam, rho, k=COST, nn=n):
     """ILR from the marginal-yield rule: largest P with  w_eff(P) * lam >= c_dc, where w_eff is the degradation-
     and discount-weighted marginal yield. lam: first-year price (indexed at e)."""
