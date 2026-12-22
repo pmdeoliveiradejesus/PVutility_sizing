@@ -1,0 +1,15 @@
+import pandas as pd, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+plt.rcParams.update({'font.size': 9, 'axes.grid': True, 'grid.alpha': .3})
+m = pd.read_csv('madrid_sizing_vs_price.csv'); h = pd.read_csv('madrid_historical_by_year.csv'); c = pd.read_csv('../sizing_vs_price.csv')
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+ax[0].plot(c.lam, c.opt, color='#cc0000', lw=1.5, ls='--', label='Montería: 1st best'); ax[0].plot(c.lam, c['first'], color='#2a6fb0', lw=1.5, ls='--', label='Montería: 2nd best')
+ax[0].plot(m.lam, m.opt, color='#cc0000', lw=2.2, label='Madrid: 1st best'); ax[0].plot(m.lam, m.second, color='#2a6fb0', lw=2.2, label='Madrid: 2nd best')
+ax[0].axhline(100, color='#888', lw=1); ax[0].set_xlabel('Average selling price, first year (US$/MWh)'); ax[0].set_ylabel('PV size (MWdc), POI = 100 MW')
+ax[0].legend(fontsize=7.5, loc='upper left'); ax[0].set_title('Sizing curves of both case studies'); ax[0].set_ylim(0, 380)
+ax[1].plot(m.lam, m.opt, color='#cc0000', lw=2); ax[1].plot(m.lam, m.second, color='#2a6fb0', lw=2)
+ax[1].scatter(h.capture_240, h.opt, color='#cc0000', s=22, label='1st best, each year'); ax[1].scatter(h.capture_240, h.second, color='#2a6fb0', marker='s', s=22, label='2nd best, each year')
+for _, r in h.iterrows():
+    if r.year in (2020, 2021, 2022, 2023): ax[1].annotate(int(r.year), (r.capture_240, r.opt), textcoords='offset points', xytext=(4, 3), fontsize=7.5)
+ax[1].axvspan(0, 37, color='#eee'); ax[1].text(2, 300, 'NPV < 0\nfor any size\n(SRM-27/47 and\nTYNDP-27/47:\n9-12 US$/MWh)', fontsize=7.5, color='#555')
+ax[1].set_xlim(0, 200); ax[1].set_ylim(0, 380); ax[1].set_xlabel('Price captured by the plant (US$2024/MWh)'); ax[1].set_title('Madrid: OMIE 2007-2023 on the curve'); ax[1].legend(fontsize=7.5, loc='lower right')
+fig.tight_layout(); fig.savefig('fig_madrid.pdf'); fig.savefig('fig_madrid.png', dpi=130)

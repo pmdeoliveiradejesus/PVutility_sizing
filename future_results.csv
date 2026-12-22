@@ -1,0 +1,13 @@
+case,duck,rule,P,NPV,IRR,lev_capture,LCOE
+UPME-23/37,False,opt,188,22.357,0.077,49.74,42.058
+UPME-23/37,False,first,170,21.351,0.078,49.773,41.758
+UPME-23/37,False,second,,,,,
+UPME-23/37,True,opt,,,,,
+UPME-23/37,True,first,,,,,
+UPME-23/37,True,second,,,,,
+UPME-25/39,False,opt,320,445.818,0.205,170.518,53.584
+UPME-25/39,False,first,235,423.568,0.236,170.833,45.018
+UPME-25/39,False,second,246,429.65,0.232,170.782,45.999
+UPME-25/39,True,opt,311,324.896,0.184,138.59,52.595
+UPME-25/39,True,first,234,308.79,0.21,136.857,44.933
+UPME-25/39,True,second,235,309.266,0.21,136.881,45.018
