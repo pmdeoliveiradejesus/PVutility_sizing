@@ -1,0 +1,87 @@
+"""LaTeX table bodies of U-1 v5 from results/results_v5.json -> paper/tab_*.tex"""
+import json, os
+import u1core as c
+R = json.load(open(c.path('results', 'results_v5.json'))); OUT = c.path('paper'); os.makedirs(OUT, exist_ok=True)
+S = ('monteria', 'madrid'); N = {'monteria': "Monter\\'ia", 'madrid': 'Madrid'}; I = 0.077
+def w(name, s): open(os.path.join(OUT, name), 'w').write(s + '\n')
+def band(x): return f"{x['ILR']:.2f} ({x['band'][0]:.2f}--{x['band'][1]:.2f})"
+
+# map points
+L = []
+for rho in (I, 0.12):
+    for k, lam in enumerate((43, 50, 85, 120, 175)):
+        row = [f'{100*rho:.1f}' if k == 0 else '', str(lam), f"{1e3*R['c_dc'][str(rho)]/lam:.0f}"]
+        for s in S:
+            x = R[s]['cells'][f'{lam}|{rho}']
+            row += [band(x), f"{x['NPV']:.1f}", f"{x['IRR']:.1f}", f"{x['clip']:.1f}"] if x else ['\\multicolumn{4}{c}{not built}']
+        L.append(' & '.join(row) + ' \\\\')
+    if rho == I: L.append('\\midrule')
+w('tab_map.tex', '\n'.join(L))
+
+# lower bounds and break-even
+L = []
+for s in S:
+    d = R[s]; be = d['breakeven']
+    L.append(f"{N[s]} & {d['lcoe_min']['ILR']:.2f} & {d['lcoe_min']['LCOE']:.1f} & " + ' & '.join(f"{be[str(r)]['price']:.1f}" for r in (I, 0.1, 0.12, 0.15)) +
+             f" & {d['irrmax_85']['ILR']:.2f} & {d['irrmax_85']['IRR']:.1f} & {d['irrmax_85']['NPV_loss']:.1f} & {d['cells'][f'85|{I}']['ILR']:.2f} \\\\")
+w('tab_bounds.tex', '\n'.join(L))
+
+# robust
+LAB = {'level_only': 'Price level only', 'level_x_shape_equal_average': 'Level $\\times$ shape, same mean price', 'level_x_shape_equal_capture': 'Level $\\times$ shape, same capture price'}
+L = []
+for s in S:
+    for q, (key, v) in enumerate(R[s]['robust'].items()):
+        L.append(f"{N[s] if q == 0 else ''} & {LAB[key]} & {v['central_ILR']:.2f} & {v['expected_ILR']:.2f} & {v['minimax_ILR']:.2f} & {v['max_regret']['central']:.1f} & {v['max_regret']['minimax']:.1f} \\\\")
+    if s == 'monteria': L.append('\\midrule')
+w('tab_robust.tex', '\n'.join(L))
+
+# history and out-of-sample
+L = []
+for s in S:
+    h = R[s]['history']
+    L.append(f"{N[s]} & {h['years'][0]}--{h['years'][1]} & {h['mean_price']:.1f} & {band(h)} & {h['NPV']:.1f} & {h['dev_capture']['bias']:+.1f} & {h['dev_capture']['mad']:.1f} & {h['dev_capture']['max']:.0f} & {h['dev_marginal']['mad']:.1f} & {h['dev_marginal']['max']:.0f} \\\\")
+w('tab_history.tex', '\n'.join(L))
+L = []
+RL = {'past_hourly': 'Optimum with the previous five years of hourly prices', 'past_flat_capture': 'Map at the previous five years\' capture price',
+      'LCOE_min': 'Minimum-LCOE ratio', 'ILR_1.3': 'Conventional ratio, ILR 1.3'}
+for key, lab in RL.items():
+    row = [lab]
+    for s in S:
+        v = R['out_of_sample'][s]['summary'][key]; row += [f"{v['mean_regret_pct']:.1f}", f"{v['mean_regret']:.1f}", f"{v['max_regret']:.1f}"]
+    L.append(' & '.join(row) + ' \\\\')
+w('tab_oos.tex', '\n'.join(L))
+
+# futures
+F = R['futures']; L = []
+for k, x in F.items():
+    nm = k.replace(' (stress, capped)', ' (stress)')
+    if x['ILR']:
+        L.append(f"{N[x['site']]} & {nm} & {x['mean_price']:.1f} & {x['lev_capture']:.1f} & {x['ILR']:.2f} ({x['band'][0]:.2f}--{x['band'][1]:.2f}) & {x['map_ILR']:.2f} & {x['NPV']:.1f} \\\\")
+    else:
+        L.append(f"{N[x['site']]} & {nm} & {x['mean_price']:.1f} & -- & \\multicolumn{{2}}{{c}}{{not built}} & {x['NPV']:.1f} \\\\")
+w('tab_future.tex', '\n'.join(L))
+
+# sensitivity
+L = []
+for k in R['sensitivity_85']['monteria']:
+    a, b = R['sensitivity_85']['monteria'][k], R['sensitivity_85']['madrid'][k]
+    f = lambda v: f"{v:.2f}" if v is not None else '--'
+    L.append(f"{k.replace('%', '\\%').replace('US$', '\\usd')} & {a['ILR']:.2f} & {f(a['rule'])} & {b['ILR']:.2f} & {f(b['rule'])} \\\\")
+w('tab_sens.tex', '\n'.join(L))
+
+# summary: recommended ILR in five situations, one panel per site
+def cell(x): return band(x) if x and x.get('ILR') else 'not built'
+for s in S:
+    d = R[s]; L = []
+    for k, lam in enumerate((43, 85, 175)):
+        x = d['cells'][f'{lam}|{I}']; L.append(f"{k+1}. Flat price & first-year, indexed & {lam} & {cell(x)} & {x['NPV']:.1f} \\\\" if x else
+                                             f"{k+1}. Flat price & first-year, indexed & {lam} & not built & {d['cells'][f'{lam}|{I}|best']['NPV']:.1f} \\\\")
+    h = d['history']; L.append(f"4. Past: {h['years'][0]}--{h['years'][1]} spot prices & hourly, real 2024 & {h['mean_price']:.1f} & {cell(h)} & {h['NPV']:.1f} \\\\")
+    if s == 'madrid':
+        y = d['year2024']; L.append(f"\\phantom{{4. }}Past: 2024 spot prices & hourly, real 2024 & {y['mean_price']:.1f} & {y['ILR']:.2f} ({y['band'][0]:.2f}--{y['band'][1]:.2f}) & {y['NPV']:.1f} \\\\")
+    for k, x in F.items():
+        if x['site'] != s: continue
+        nm = k.replace(' (stress, capped)', ' (stress)').replace(' (stress)', ' (stress)')
+        L.append(f"{'5. Future: ' if k.startswith(('UPME-23/37', 'SRM')) and 'duck' not in k else '\\phantom{5. }Future: '}{nm} & hourly, real 2024 & {x['mean_price']:.1f} & {cell(x)} & {x['NPV']:.1f} \\\\")
+    w(f'tab_summary_{s}.tex', '\n'.join(L))
+print('tables written')

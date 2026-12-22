@@ -1,43 +1,80 @@
-"""U-1 v4: decision map of the NPV-optimal ILR. Uses u1core.py (data loaders and time conventions).
-Cost assumptions follow the Ember benchmark as cited (soft costs 10 %, grid connection 76 US$/kW of POI,
-PV degradation 0.5 %/yr). Inverters: AC capacity = max(POI, P_dc / ILR_inv_max) so that the DC/AC ratio of each
-inverter never exceeds ILR_inv_max (export limited to the POI by the plant controller)."""
-import numpy as np, pandas as pd
-import u1core as c
-POI, e, n = 100.0, 0.025, 20
-COST = dict(Cpv=388.0, Cinv=48.0, Cgrid=76.0, SC=1.10, OM=12.5, deg=0.005, ilr_inv=2.0)
-PG = np.arange(50, 701)                       # fine DC grid for interpolation (MWdc)
-P = np.arange(100, 451)                       # decision grid
+"""U-1 v5: cost model, NPV, optimum, near-optimal band, LCOE and the marginal-yield rule.
 
+Cost assumptions (Ember benchmark): PV 388 US$/kWdc, inverter 48 US$/kW, grid connection 76 US$/kW of POI,
+soft costs 10 %, O&M 12.5 US$/kWdc-yr, degradation 0.5 %/yr (a smaller effective plant).
+Inverters: AC capacity = max(POI, Pdc / ilr_inv) so that the DC/AC ratio of each inverter never exceeds ilr_inv;
+export is limited to the POI. Optional (sensitivity): inverter replacement in year t_rep at a share of the
+initial inverter cost, and an AC-collection cost per kW of inverter capacity.
+All costs are linear in capacity, so NPV(ILR, POI) = POI * NPV(ILR, 1): results are per 100 MW of POI.
+"""
+import numpy as np
+POI, e, n = 100.0, 0.025, 20
+COST = dict(Cpv=388.0, Cinv=48.0, Cgrid=76.0, SC=1.10, OM=12.5, deg=0.005, ilr_inv=2.0, Ccoll=0.0, rep=0.0, t_rep=13)
+PG = np.arange(50, 901)                       # fine DC grid for interpolation (MWdc)
+P = np.arange(100, 601)                       # decision grid: ILR 1.00-6.00
+TOL = 0.01                                    # band tolerance: 1 % of the CAPEX of the optimum
+
+def inv_cap(p, k=COST): return np.maximum(POI, np.asarray(p, float)/k['ilr_inv'])
 def capex(p, k=COST):
-    inv = np.maximum(POI, np.asarray(p, float)/k['ilr_inv'])
-    return (k['Cpv']*p + k['Cinv']*inv + k['Cgrid']*POI)*1e3*k['SC']
+    p = np.asarray(p, float)
+    return (k['Cpv']*p + (k['Cinv'] + k['Ccoll'])*inv_cap(p, k) + k['Cgrid']*POI)*1e3*k['SC']
 def opex(p, k=COST): return k['OM']*np.asarray(p, float)*1e3
 
-def energy_curve(u, ny):
-    """Mean annual injected energy W(P) on the fine grid."""
-    return np.array([np.minimum(u*x, POI).sum()/ny for x in PG])
-def revenue_curve(u, price, ny):
-    """Mean annual revenue R(P) on the fine grid for an hourly price aligned with u."""
-    return np.array([(np.minimum(u*x, POI)*price).sum()/ny for x in PG])
+def energy_curve(u, ny): return np.array([np.minimum(u*x, POI).sum()/ny for x in PG])
+def revenue_curve(u, price, ny): return np.array([(np.minimum(u*x, POI)*price).sum()/ny for x in PG])
 
 def yearly(curve, p, k=COST, nn=None):
-    """curve(P*(1-d)^(t-1)) for t = 1..n  -> array sizes x years (degradation = smaller effective plant)."""
+    """curve(P*(1-d)^(t-1)), t = 1..n -> sizes x years."""
     f = (1-k['deg'])**np.arange(nn or n)
     return np.array([np.interp(p*fi, PG, curve) for fi in f]).T
+def yearly_multi(curves, p, k=COST):
+    f = (1-k['deg'])**np.arange(len(curves))
+    return np.array([np.interp(p*fi, PG, cv) for fi, cv in zip(f, curves)]).T
 
 def npv(rev_y, p, rho, k=COST, esc=True):
-    """rev_y: sizes x years revenue in first-year money (escalated at e if esc) ; rho nominal if esc else real."""
+    """rev_y: sizes x years (first-year money, escalated at e if esc). rho nominal if esc, real otherwise."""
     nn = rev_y.shape[1]; t = np.arange(nn); g = (1+e)**t if esc else np.ones(nn)
     cf = (rev_y - opex(p, k)[:, None])*g
+    if k['rep'] > 0 and k['t_rep'] <= nn:                         # inverter replacement (same real cost share)
+        cf[:, k['t_rep']-1] -= k['rep']*k['Cinv']*inv_cap(p, k)*1e3*k['SC']*g[k['t_rep']-1]
     return cf @ (1+rho)**-np.arange(1, nn+1) - capex(p, k)
 
-def optimum(rev_y, p, rho, k=COST, esc=True, tol=0.01):
+def optimum(rev_y, p, rho, k=COST, esc=True, tol=TOL):
+    """(P*, NPVmax, band_lo, band_hi, NPV curve). Band: NPV >= NPVmax - tol*CAPEX(P*)."""
     N = npv(rev_y, p, rho, k, esc); j = int(N.argmax())
-    band = p[N >= (1-tol)*N[j]] if N[j] > 0 else np.array([np.nan])
-    return (p[j] if N[j] > 0 else np.nan), N[j], band.min(), band.max(), N
+    if N[j] <= 0: return np.nan, N[j], np.nan, np.nan, N
+    band = p[N >= N[j] - tol*capex(p[j], k)]
+    return p[j], N[j], band.min(), band.max(), N
 
 def irr_curve(rev_y, p, k=COST, esc=True):
     import numpy_financial as npf
     nn = rev_y.shape[1]; t = np.arange(nn); g = (1+e)**t if esc else np.ones(nn)
     return np.array([npf.irr(np.r_[-capex(p[j], k), (rev_y[j]-opex(p[j], k))*g]) for j in range(len(p))])
+
+def lcoe(Wy, p, i=0.077, k=COST):
+    """Asset LCOE (constant price, BtM-00 definition) with degraded energy: (CAPEX + OPEX/CRFe) / sum_t W_t/(1+i)^t.
+    Without degradation the denominator is W/CRF."""
+    nn = Wy.shape[1]; crfe = 1/(((1+e)**np.arange(nn))/(1+i)**np.arange(1, nn+1)).sum()
+    return (capex(p, k) + opex(p, k)/crfe)/(Wy @ (1+i)**-np.arange(1, nn+1))
+
+def annuity_esc(rho, nn=n): return (((1+e)**np.arange(nn))/(1+rho)**np.arange(1, nn+1)).sum()
+
+def c_dc(rho, k=COST, nn=n, above_inv=False):
+    """Annualized (escalating first-year) cost of one kWdc, US$/kWdc-yr: SC*Cpv/A(rho) + OM
+    (+ the inverter and collection cost per kWdc when the plant is above the inverter limit)."""
+    cap = k['Cpv'] + ((k['Cinv'] + k['Ccoll'])/k['ilr_inv'] if above_inv else 0.0)
+    return k['SC']*cap/annuity_esc(rho, nn) + k['OM']
+
+def marginal_yield(Wc):
+    """dW/dP on the fine grid: MWh per MWdc-yr = kWh per kWdc-yr."""
+    return np.gradient(Wc, PG)
+
+def rule_ilr(Wc, lam, rho, k=COST, nn=n):
+    """ILR from the marginal-yield rule: largest P with  w_eff(P) * lam >= c_dc, where w_eff is the degradation-
+    and discount-weighted marginal yield. lam: first-year price (indexed at e)."""
+    t = np.arange(nn); g = ((1+e)**t)/(1+rho)**(t+1); f = (1-k['deg'])**t
+    wp = marginal_yield(Wc)
+    weff = np.array([(g*f*np.interp(x*f, PG, wp)).sum() for x in P])/g.sum()
+    cost = np.where(P > k['ilr_inv']*POI, c_dc(rho, k, nn, True), c_dc(rho, k, nn, False))
+    ok = weff*lam/1e3 >= cost                      # (kWh/kWdc-yr)*(US$/MWh)/1000 = US$/kWdc-yr
+    return P[np.where(ok)[0].max()]/POI if ok.any() else np.nan
