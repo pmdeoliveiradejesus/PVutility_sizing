@@ -88,7 +88,7 @@ Bahloul \& Khadem \cite{EnergyReports2024ILR} & Utility-scale, Ireland; refineme
 Habibi et al. \cite{Habibi2026} & Utility-scale with soiling & NPV; IRR, LCOE & n/r & n/r & -- & 1.3; 1.6 \\
 Menezes et al. \cite{Brazil2025} & 27 Brazilian cities & LCOE, yield & None & -- & -- & 1.1--1.3 \\
 D\'iaz-Bello et al. \cite{DiazBello2023} & Residential, Valencia & Clipping losses & None & -- & -- & -- \\
-Manzolini et al. \cite{LCOElimits2025} & PV and CSP with dispatch; S.\ Australia, S.\ California & LCOE vs.\ NPV & Historical market prices & \checkmark & \checkmark & 1.10 (LCOE) \\
+Manzolini et al. \cite{LCOElimits2025} & PV and CSP with storage and dispatch; S.\ Australia, S.\ California & LCOE vs.\ NPV & Market prices of 2022 & \checkmark & \checkmark & 1.10 (LCOE); 1.09--1.21 (NPV) \\
 Sipahi \& Sezen \cite{Sipahi2026} & 10~MW$_{ac}$ licensed plant & IRR, payback, LCOE; NPV & n/r & \checkmark & -- & 1.20--1.40; 1.43 \\
 T\"urko\u{g}lu \& Arucu \cite{Turkoglu2026} & 10~MWp, western T\"urkiye & LCOE with Monte Carlo & None & -- & -- & 1.35--1.40 \\
 Bates \cite{Bates2019} & Trade press; 10~MW$_{ac}$ example & Marginal IRR threshold & PPA price per MWh & \checkmark & -- & 1.35--1.47 \\
@@ -500,7 +500,7 @@ Situation & Price basis & Price & ILR$^*$ (band) & NPV \\
 %%%% FIN RECORTE
 
 \section*{Data availability}
-{\sloppy The hourly PV series of Monter\'ia and Madrid, the XM and OMIE price series, the future price series, the TMY, the scripts and the results are available at \url{https://github.com/pmdeoliveiradejesus/PVutility_sizing} and archived on Zenodo (release v5.0, \href{https://doi.org/10.5281/zenodo.25547498}{doi:10.5281/zenodo.25547498}) \cite{Zenodo2026}. The NSRDB data for Monter\'ia (NREL, public) are included with the script that downloads them and \texttt{prep\_nsrdb.py}, which computes the PV output. The script \texttt{correr\_todo.py} runs \texttt{run\_v5.py}, \texttt{block\_b.py}, \texttt{make\_tables\_v5.py} and \texttt{make\_figs\_v5.py}, which reproduce every number, table and figure; \texttt{u1core.py} documents the data and time conventions and \texttt{u1map.py} the cost model, the optimum, the band and the marginal-yield condition.\par}
+{\sloppy The hourly PV series of Monter\'ia and Madrid, the XM and OMIE price series, the future price series, the TMY, the scripts and the results are available at \url{https://github.com/pmdeoliveiradejesus/PVutility_sizing} and archived on Zenodo (release v5.1, \href{https://doi.org/10.5281/zenodo.25552351}{doi:10.5281/zenodo.25552351}) \cite{Zenodo2026}. The NSRDB data for Monter\'ia (NREL, public) are included with the script that downloads them and \texttt{prep\_nsrdb.py}, which computes the PV output. The raw Madrid data (PVGIS-SARAH3 output and nominal OMIE prices, checked against the e-sios indicator 805) are included with the download scripts, and \texttt{prep\_madrid.py} rebuilds the Madrid series from them. The script \texttt{correr\_todo.py} runs \texttt{run\_v5.py}, \texttt{block\_b.py}, \texttt{make\_tables\_v5.py} and \texttt{make\_figs\_v5.py}, which reproduce every number, table and figure; \texttt{u1core.py} documents the data and time conventions and \texttt{u1map.py} the cost model, the optimum, the band and the marginal-yield condition.\par}
 
 \section*{Declaration of competing interest}
 The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
