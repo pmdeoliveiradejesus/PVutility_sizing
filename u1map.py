@@ -35,11 +35,22 @@ def capex(p, k=COST):
     return (k['Cpv']*p + (k['Cinv'] + k['Ccoll'])*inv_cap(p, k) + k['Cgrid']*POI)*1e3*k['SC']
 def opex(p, k=COST): return k['OM']*np.asarray(p, float)*1e3
 
+CLIPCORR = float(os.environ.get('U1_CLIPCORR', '0') or 0)   # block B: extra (sub-hourly) clipping loss, share of the energy at ILR 2.0
+def _corr(u, curve):
+    # loss growing linearly from the start of clipping (ILR 1/peak) to CLIPCORR at ILR 2.0 and beyond (stress test of the
+    # hourly bias; magnitude after Prilliman et al. 2024: sub-hourly corrections change annual energy by up to ~3 % at ILR 2)
+    if CLIPCORR <= 0: return curve
+    i0 = 1/max(np.asarray(u, float).max(), 1e-12); ilr = PG/POI
+    return curve*(1 - CLIPCORR*np.clip((ilr - i0)/(2 - i0), 0, 5/3))   # capped at 5/3 x CLIPCORR (5 % for 3 %)
 def energy_curve(u, ny):
+    return _corr(u, _energy_curve(u, ny))
+def revenue_curve(u, price, ny):
+    return _corr(u, _revenue_curve(u, price, ny))
+def _energy_curve(u, ny):
     if SUB > 0:
         us = _expand(u); return np.array([np.minimum(us*x, POI).sum()/(12*ny) for x in PG])
     return np.array([np.minimum(u*x, POI).sum()/ny for x in PG])
-def revenue_curve(u, price, ny):
+def _revenue_curve(u, price, ny):
     if SUB > 0:
         us = _expand(u); pr = np.asarray(price, float)[:, None]
         return np.array([(np.minimum(us*x, POI)*pr).sum()/(12*ny) for x in PG])

@@ -7,7 +7,7 @@ Output: results/results_v5.json (+ csv/npz), results/block_b_summary.*, paper/ta
 """
 import os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-steps = (['prep_nsrdb.py'] if not os.path.exists(os.path.join(HERE, 'data', 'monteria_nsrdb_30min.npy')) else []) + ['run_v5.py'] + ([] if '--rapido' in sys.argv else ['block_b.py']) + ['make_tables_v5.py', 'make_figs_v5.py']
+steps = (['prep_nsrdb.py'] if not all(os.path.exists(os.path.join(HERE, 'data', f)) for f in ('monteria_nsrdb_30min.npy', 'monteria_nsrdb_track_30min.npy')) else []) + ['run_v5.py'] + ([] if '--rapido' in sys.argv else ['block_b.py']) + ['make_tables_v5.py', 'make_figs_v5.py']
 for script in steps:
     t0 = time.time(); print(f'>> {script} ...', flush=True)
     r = subprocess.run([sys.executable, os.path.join(HERE, script)], cwd=HERE)

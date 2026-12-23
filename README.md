@@ -4,9 +4,9 @@ Companion code and data of *"How much DC capacity behind a fixed grid connection
 
 **Reproduce everything:** `python correr_todo.py` (about 5 min, including the robustness runs of `block_b.py`; `python correr_todo.py --rapido` skips them, about 20 s).
 
-**Satellite validation (Montería):** `data/nsrdb/` holds the NSRDB GOES PSM v4 30-min data (NREL, public; downloaded with `data/nsrdb/bajar_nsrdb_monteria.py`, which needs your own free API key from developer.nlr.gov in `nrel_key.txt`, never committed). `prep_nsrdb.py` computes the PV output with pvlib (`pip install pvlib`); `correr_todo.py` runs it if needed.
+**Satellite validation (Montería):** `data/nsrdb/` holds the NSRDB GOES PSM v4 30-min data (NREL, public; downloaded with `data/nsrdb/bajar_nsrdb_monteria.py`, which needs your own free API key from developer.nlr.gov in `nrel_key.txt`, never committed). `prep_nsrdb.py` computes the PV output with pvlib, on fixed tilt and on single-axis trackers, (`pip install pvlib`); `correr_todo.py` runs it if needed.
 
-**Robustness runs:** `python block_b.py` reruns the whole analysis without the inverter DC/AC limit, with a limit of 2.5, with a PV cost of 620 US$/kWdc, with sharper Montería peaks (0.85 and 0.90 per kWdc) and with stylized sub-hourly variability, and writes `results/block_b_summary.csv` (a few minutes).
+**Robustness runs:** `python block_b.py` reruns the whole analysis without the inverter DC/AC limit, with a limit of 2.5, with a PV cost of 620 US$/kWdc, with sharper Montería peaks (0.85 and 0.90 per kWdc), with stylized sub-hourly variability, with the NSRDB series for Montería on fixed tilt and on single-axis trackers (with and without a tracker cost premium), with corporate tax (35 % Colombia, 25 % Spain; straight-line or accelerated depreciation), with Colombian spot prices net of 10 or 20 US$/MWh, with a stress-test sub-hourly clipping loss of 3 % or 5.5 % at ILR 2 (alone, with tax and with a PV cost of 620 US$/kWdc), with the PV series shifted ±30 min and with joint adverse assumptions, and writes `results/block_b_summary.csv` (a few minutes).
 
 ## Reproduce
 ```

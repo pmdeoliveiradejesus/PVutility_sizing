@@ -55,17 +55,19 @@ def _shift(u):
     if not SHIFT: return u
     t = np.arange(len(u)); return np.interp(t - SHIFT, t, u)
 
-MONT_SRC = os.environ.get('U1_MONT_SRC', 'era5')   # block B: 'nsrdb' uses the NSRDB satellite series for Monteria
+MONT_SRC = os.environ.get('U1_MONT_SRC', 'era5')   # block B: 'nsrdb' / 'nsrdb_track' use the NSRDB satellite series (fixed / single-axis tracker) for Monteria
 
-def monteria_nsrdb_hourly():
-    """NSRDB 30-min instantaneous values (UTC) -> hourly means (trapezoid over :00, :30 and the next :00), local time."""
-    x = np.load(path('data', 'monteria_nsrdb_30min.npy')).reshape(-1, 2)
+def monteria_nsrdb_hourly(track=False):
+    """NSRDB 30-min instantaneous values (UTC) -> hourly means (trapezoid over :00, :30 and the next :00), local time.
+    track=True: the single-axis tracker series of prep_nsrdb.py."""
+    x = np.load(path('data', 'monteria_nsrdb_track_30min.npy' if track else 'monteria_nsrdb_30min.npy')).reshape(-1, 2)
     nxt = np.roll(x[:, 0], -1)
     return np.roll(0.25*x[:, 0] + 0.5*x[:, 1] + 0.25*nxt, -5)
 
 def monteria_pv():
     """Hourly AC output per MWdc, local time (UTC-5), 2005-2023, with 17.76% total losses."""
     if MONT_SRC == 'nsrdb': return _shift(_sharpen(monteria_nsrdb_hourly()))
+    if MONT_SRC == 'nsrdb_track': return _shift(_sharpen(monteria_nsrdb_hourly(track=True)))
     u = np.load(path('data', 'colA.npy'))/120e6    # stored in W for a 120 MWdc reference array (19% losses)
     return _shift(_sharpen(np.roll(u, -5)*K_MONTERIA))
 

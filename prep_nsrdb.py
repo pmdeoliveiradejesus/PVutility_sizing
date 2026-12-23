@@ -6,7 +6,9 @@ Model : fixed tilt facing south (azimuth 180), tilt chosen to maximize the annua
         (as PVGIS 'optimized'); Perez transposition; ASHRAE incidence-angle modifier; Faiman module temperature
         (u0 = 26.9, u1 = 6.2, as PVGIS for c-Si); PVWatts DC model with -0.4 %/K; 17.76 % total system losses
         (14 % + 3.76 % inverter, the same as the PVGIS series of both sites). No clipping here (it is applied later).
-Output: data/monteria_nsrdb_30min.npy (UTC, kW per kWdc, 2 values per hour) and the chosen tilt.
+Output: data/monteria_nsrdb_30min.npy (UTC, kW per kWdc, 2 values per hour) and the chosen tilt;
+        data/monteria_nsrdb_track_30min.npy: the same plant on horizontal single-axis trackers (north-south axis,
+        +-60 deg, backtracking, ground coverage ratio 0.35), same temperature, IAM and loss models (monofacial).
 Needs : pvlib (pip install pvlib).
 """
 import os, glob, json, numpy as np, pandas as pd, pvlib
@@ -28,6 +30,18 @@ tcell = pvlib.temperature.faiman(eff, df.Temperature, df['Wind Speed'], u0=26.9,
 pdc = pvlib.pvsystem.pvwatts_dc(eff, tcell, pdc0=1.0, gamma_pdc=-0.004)
 u30 = np.clip((pdc*(1-0.1776)).fillna(0).values, 0, None)
 np.save(os.path.join(HERE, 'data', 'monteria_nsrdb_30min.npy'), u30)
-json.dump(dict(tilt=tilt, n=len(u30), start=str(idx[0]), end=str(idx[-1]), yield_kwh=float(u30.sum()/2/len(files)), peak=float(u30.max())),
+# single-axis tracker (round-8 review): horizontal N-S axis, +-60 deg, backtracking, GCR 0.35
+tr = pvlib.tracking.singleaxis(sp.apparent_zenith, sp.azimuth, axis_tilt=0, axis_azimuth=180, max_angle=60, backtrack=True, gcr=0.35)
+ttilt, tazim = tr.surface_tilt.fillna(0), tr.surface_azimuth.fillna(180)
+PT = pvlib.irradiance.get_total_irradiance(ttilt, tazim, sp.apparent_zenith, sp.azimuth, df.DNI, df.GHI, df.DHI,
+                                          dni_extra=dni_extra, albedo=df['Surface Albedo'], model='perez')
+aoit = tr.aoi.fillna(90)
+efft = (PT.poa_direct.clip(lower=0)*pvlib.iam.ashrae(aoit) + PT.poa_diffuse.clip(lower=0)).fillna(0)
+tct = pvlib.temperature.faiman(efft, df.Temperature, df['Wind Speed'], u0=26.9, u1=6.2)
+u30t = np.clip((pvlib.pvsystem.pvwatts_dc(efft, tct, pdc0=1.0, gamma_pdc=-0.004)*(1-0.1776)).fillna(0).values, 0, None)
+np.save(os.path.join(HERE, 'data', 'monteria_nsrdb_track_30min.npy'), u30t)
+print('tracker yield', round(u30t.sum()/2/len(files)), 'kWh/kWdc-yr, peak', round(u30t.max(), 3))
+json.dump(dict(tilt=tilt, n=len(u30), start=str(idx[0]), end=str(idx[-1]), yield_kwh=float(u30.sum()/2/len(files)), peak=float(u30.max()),
+               track_yield_kwh=float(u30t.sum()/2/len(files)), track_peak=float(u30t.max())),
           open(os.path.join(HERE, 'data', 'monteria_nsrdb_meta.json'), 'w'), indent=1)
 print('tilt', tilt, 'yield', round(u30.sum()/2/len(files)), 'kWh/kWdc-yr, peak', round(u30.max(), 3), 'n', len(u30))

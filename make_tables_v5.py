@@ -105,8 +105,13 @@ if os.path.exists(fb):
            'peak085': "Monter\\'ia peak sharpened to 0.85 per kW$_{dc}$", 'peak090': "Monter\\'ia peak sharpened to 0.90 per kW$_{dc}$",
            'sub025': 'Sub-hourly variability, $\\kappa = 0.25$', 'sub050': 'Sub-hourly variability, $\\kappa = 0.50$',
            'nsrdb': "Monter\\'ia with NSRDB satellite data",
+           'track': "Monter\\'ia, NSRDB, single-axis tracker", 'track_cost': "Same, tracker premium 70 \\usd/kW$_{dc}$",
+           'tax_col': 'Corporate tax 35\\% (Col.), 25\\% (Spain), 20-year depreciation', 'tax_col_acc': 'Corporate tax 35\\%, accelerated depreciation (Col.)',
+           'ded10': 'Colombian price minus 10 \\usd/MWh', 'ded20': 'Colombian price minus 20 \\usd/MWh',
+           'clip30': 'Sub-hourly clipping loss 3\\% at ILR 2', 'clip55': 'Sub-hourly clipping loss 5.5\\% at ILR 2',
+           'taxclip_col': 'Corporate tax and clipping loss 3\\%', 'taxclip620_col': 'Corporate tax, clipping loss 3\\% and PV cost 620',
            'shiftp30': 'PV series 30 min later', 'shiftm30': 'PV series 30 min earlier',
-           'joint': "PV cost 620 and Monter\\'ia peak 0.90", 'joint_sub': "PV cost 620, Monter\\'ia peak 0.90 and $\\kappa = 0.50$"}
+           'joint': "PV cost 620 and Monter\\'ia peak 0.90", 'joint_clip': "PV cost 620, Monter\\'ia peak 0.90 and clipping loss 3\\%"}
     R6 = {}
     for k in LAB:
         f6 = os.path.join(os.path.dirname(fb), 'results_v5.json' if k == 'base' else f'results_v5_{k}.json')
@@ -115,9 +120,14 @@ if os.path.exists(fb):
         if k not in B: continue
         row = [lab]
         for s in S:
-            x = B[k][s]
-            if (k.startswith('peak') or k == 'nsrdb') and s == 'madrid': row += ['--']*5; continue
-            o = R6[k][s]['summary'] if k in R6 else None
+            kk = k.replace('_col', '_esp') if (k in ('tax_col', 'taxclip_col', 'taxclip620_col') and s == 'madrid') else k     # tax row: each site with its own rate
+            if kk not in B: row += ['--']*5; continue
+            x = B[kk][s]
+            if (k.startswith(('peak', 'track', 'ded')) or k in ('nsrdb', 'tax_col_acc')) and s == 'madrid': row += ['--']*5; continue
+            if kk not in R6:
+                f6 = os.path.join(os.path.dirname(fb), f'results_v5_{kk}.json')
+                if os.path.exists(f6): R6[kk] = json.load(open(f6))['out_of_sample']
+            o = R6[kk][s]['summary'] if kk in R6 else None
             built = f"{o['past_hourly']['mean_regret_pct_built']:.1f}" if o and o['past_hourly']['mean_regret_pct_built'] is not None else '--'
             nb = f"{o['past_hourly']['n_not_built']}" if o else '--'
             row += [f"{x['ILR_85']:.2f}", f"{x['history_ILR']:.2f}", built, nb, f"{x['oos_ILR1.3_mean_pct']:.0f}"]

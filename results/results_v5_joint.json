@@ -4591,6 +4591,7 @@
      "cf": 1.0691522073856514,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": 1.89,
      "band_0.077": [
       1.72,
@@ -4613,6 +4614,7 @@
      "cf": 1.0691522073856514,
      "comp": "equal_capture",
      "mean_price": 79.50224431360112,
+     "flat_opt_at_mean": 1.8,
      "ILR_0.077": 1.83,
      "band_0.077": [
       1.66,
@@ -4635,6 +4637,7 @@
      "cf": 1.0,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": 1.84,
      "band_0.077": [
       1.67,
@@ -4657,6 +4660,7 @@
      "cf": 1.0,
      "comp": "equal_capture",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": 1.84,
      "band_0.077": [
       1.67,
@@ -4679,6 +4683,7 @@
      "cf": 0.9,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": 1.76,
      "band_0.077": [
       1.58,
@@ -4701,6 +4706,7 @@
      "cf": 0.9,
      "comp": "equal_capture",
      "mean_price": 94.44444444444444,
+     "flat_opt_at_mean": 1.96,
      "ILR_0.077": 1.87,
      "band_0.077": [
       1.69,
@@ -4723,6 +4729,7 @@
      "cf": 0.8,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": 1.64,
      "band_0.077": [
       1.45,
@@ -4745,6 +4752,7 @@
      "cf": 0.8,
      "comp": "equal_capture",
      "mean_price": 106.25,
+     "flat_opt_at_mean": 2.04,
      "ILR_0.077": 1.89,
      "band_0.077": [
       1.71,
@@ -4767,6 +4775,7 @@
      "cf": 0.7,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": null,
      "band_0.077": [
       NaN,
@@ -4782,6 +4791,7 @@
      "cf": 0.7,
      "comp": "equal_capture",
      "mean_price": 121.42857142857143,
+     "flat_opt_at_mean": 2.18,
      "ILR_0.077": 1.92,
      "band_0.077": [
       1.74,
@@ -4804,6 +4814,7 @@
      "cf": 0.6,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.86,
      "ILR_0.077": null,
      "band_0.077": [
       NaN,
@@ -4819,6 +4830,7 @@
      "cf": 0.6,
      "comp": "equal_capture",
      "mean_price": 141.66666666666669,
+     "flat_opt_at_mean": 2.35,
      "ILR_0.077": 1.96,
      "band_0.077": [
       1.77,
@@ -8033,6 +8045,7 @@
      "marg_rel_mean": 1.0385718289401582,
      "marg_over_avg": 0.9962609555936079,
      "ILR": 1.72,
+     "marg_over_avg_at_opt": 0.9993644977095318,
      "map_capture": 1.72,
      "map_marginal": 1.72,
      "npv_loss_capture_pct": 0.0,
@@ -8069,6 +8082,7 @@
      "marg_rel_mean": 1.0603471759595167,
      "marg_over_avg": 0.9967726356172335,
      "ILR": 1.89,
+     "marg_over_avg_at_opt": 0.9962663368816113,
      "map_capture": 1.89,
      "map_marginal": 1.89,
      "npv_loss_capture_pct": 0.0,
@@ -8081,6 +8095,7 @@
      "marg_rel_mean": 1.0798628599536348,
      "marg_over_avg": 1.0359056133137154,
      "ILR": 2.05,
+     "marg_over_avg_at_opt": 1.0456526412282352,
      "map_capture": 2.01,
      "map_marginal": 2.05,
      "npv_loss_capture_pct": 0.08311370281182129,
@@ -8093,6 +8108,7 @@
      "marg_rel_mean": 1.0295860952449918,
      "marg_over_avg": 0.9878657294643288,
      "ILR": 2.46,
+     "marg_over_avg_at_opt": 0.9812185931737186,
      "map_capture": 2.49,
      "map_marginal": 2.47,
      "npv_loss_capture_pct": 0.011143556064227029,
@@ -8105,6 +8121,7 @@
      "marg_rel_mean": 0.9890988377869614,
      "marg_over_avg": 0.8738380341795777,
      "ILR": 2.11,
+     "marg_over_avg_at_opt": 0.8606928889952229,
      "map_capture": 2.27,
      "map_marginal": 2.1,
      "npv_loss_capture_pct": 0.5870663717351957,
@@ -8133,6 +8150,7 @@
      "marg_rel_mean": 1.0514405968205125,
      "marg_over_avg": 0.9568990859487695,
      "ILR": 1.84,
+     "marg_over_avg_at_opt": 0.9590347486245022,
      "map_capture": 1.87,
      "map_marginal": 1.83,
      "npv_loss_capture_pct": 0.07762236542376835,
@@ -8145,6 +8163,7 @@
      "marg_rel_mean": 1.017900735228821,
      "marg_over_avg": 0.9411040562903951,
      "ILR": 1.88,
+     "marg_over_avg_at_opt": 0.9413562790459884,
      "map_capture": 1.93,
      "map_marginal": 1.87,
      "npv_loss_capture_pct": 0.14735327886754457,
@@ -8165,6 +8184,7 @@
      "marg_rel_mean": 1.0066911327026733,
      "marg_over_avg": 0.9146431569083054,
      "ILR": 1.62,
+     "marg_over_avg_at_opt": 0.9500592854100415,
      "map_capture": 1.66,
      "map_marginal": 1.61,
      "npv_loss_capture_pct": 0.30885243017901537,
@@ -8177,6 +8197,7 @@
      "marg_rel_mean": 1.0504778557153722,
      "marg_over_avg": 1.0156720579141159,
      "ILR": 2.4,
+     "marg_over_avg_at_opt": 1.0106909449871313,
      "map_capture": 2.38,
      "map_marginal": 2.4,
      "npv_loss_capture_pct": 0.003284351734742791,
@@ -12822,6 +12843,7 @@
      "cf": 1.006805934086293,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.7,
      "band_0.077": [
       1.58,
@@ -12844,6 +12866,7 @@
      "cf": 1.006805934086293,
      "comp": "equal_capture",
      "mean_price": 84.42540624985499,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.7,
      "band_0.077": [
       1.57,
@@ -12866,6 +12889,7 @@
      "cf": 1.0,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.7,
      "band_0.077": [
       1.58,
@@ -12888,6 +12912,7 @@
      "cf": 1.0,
      "comp": "equal_capture",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.7,
      "band_0.077": [
       1.58,
@@ -12910,6 +12935,7 @@
      "cf": 0.9,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.65,
      "band_0.077": [
       1.53,
@@ -12932,6 +12958,7 @@
      "cf": 0.9,
      "comp": "equal_capture",
      "mean_price": 94.44444444444444,
+     "flat_opt_at_mean": 1.77,
      "ILR_0.077": 1.72,
      "band_0.077": [
       1.59,
@@ -12954,6 +12981,7 @@
      "cf": 0.8,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.59,
      "band_0.077": [
       1.48,
@@ -12976,6 +13004,7 @@
      "cf": 0.8,
      "comp": "equal_capture",
      "mean_price": 106.25,
+     "flat_opt_at_mean": 1.87,
      "ILR_0.077": 1.75,
      "band_0.077": [
       1.61,
@@ -12998,6 +13027,7 @@
      "cf": 0.7,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": 1.53,
      "band_0.077": [
       1.4,
@@ -13020,6 +13050,7 @@
      "cf": 0.7,
      "comp": "equal_capture",
      "mean_price": 121.42857142857143,
+     "flat_opt_at_mean": 1.99,
      "ILR_0.077": 1.78,
      "band_0.077": [
       1.63,
@@ -13042,6 +13073,7 @@
      "cf": 0.6,
      "comp": "equal_average",
      "mean_price": 85.0,
+     "flat_opt_at_mean": 1.69,
      "ILR_0.077": null,
      "band_0.077": [
       NaN,
@@ -13057,6 +13089,7 @@
      "cf": 0.6,
      "comp": "equal_capture",
      "mean_price": 141.66666666666669,
+     "flat_opt_at_mean": 2.09,
      "ILR_0.077": 1.83,
      "band_0.077": [
       1.66,
@@ -16231,6 +16264,7 @@
      "marg_rel_mean": 1.0718339734565265,
      "marg_over_avg": 0.9864786379187399,
      "ILR": 1.55,
+     "marg_over_avg_at_opt": 1.0042528700719484,
      "map_capture": 1.55,
      "map_marginal": 1.55,
      "npv_loss_capture_pct": 0.0,
@@ -16243,6 +16277,7 @@
      "marg_rel_mean": 1.0539405454772321,
      "marg_over_avg": 0.9932217323966087,
      "ILR": 1.82,
+     "marg_over_avg_at_opt": 0.9969198612604647,
      "map_capture": 1.83,
      "map_marginal": 1.82,
      "npv_loss_capture_pct": 0.0017753187444966001,
@@ -16255,6 +16290,7 @@
      "marg_rel_mean": 1.0283586992021003,
      "marg_over_avg": 1.0022150755153743,
      "ILR": 1.46,
+     "marg_over_avg_at_opt": 1.0027053988996077,
      "map_capture": 1.46,
      "map_marginal": 1.47,
      "npv_loss_capture_pct": 0.0,
@@ -16267,6 +16303,7 @@
      "marg_rel_mean": 1.0586777376428451,
      "marg_over_avg": 0.9931130926167664,
      "ILR": 1.48,
+     "marg_over_avg_at_opt": 1.0177019494620931,
      "map_capture": 1.47,
      "map_marginal": 1.48,
      "npv_loss_capture_pct": 0.09922119718915345,
@@ -16279,6 +16316,7 @@
      "marg_rel_mean": 1.0459543868493362,
      "marg_over_avg": 0.9908990589526119,
      "ILR": 1.62,
+     "marg_over_avg_at_opt": 0.99215943329026,
      "map_capture": 1.62,
      "map_marginal": 1.62,
      "npv_loss_capture_pct": 0.0,
@@ -16291,6 +16329,7 @@
      "marg_rel_mean": 1.0361420346682375,
      "marg_over_avg": 0.9840227241265889,
      "ILR": 1.57,
+     "marg_over_avg_at_opt": 0.9903903999946608,
      "map_capture": 1.57,
      "map_marginal": 1.57,
      "npv_loss_capture_pct": 0.0,
@@ -16303,6 +16342,7 @@
      "marg_rel_mean": 1.0402993233797269,
      "marg_over_avg": 0.9767952930790642,
      "ILR": 1.54,
+     "marg_over_avg_at_opt": 0.993664315926633,
      "map_capture": 1.53,
      "map_marginal": 1.53,
      "npv_loss_capture_pct": 0.011511545342809505,
@@ -16315,6 +16355,7 @@
      "marg_rel_mean": 1.0851912828248966,
      "marg_over_avg": 1.005694525797454,
      "ILR": 1.54,
+     "marg_over_avg_at_opt": 1.0225120914667645,
      "map_capture": 1.53,
      "map_marginal": 1.54,
      "npv_loss_capture_pct": 0.0505508024584751,
@@ -16327,6 +16368,7 @@
      "marg_rel_mean": 1.061430624754902,
      "marg_over_avg": 1.0109776563410067,
      "ILR": 1.63,
+     "marg_over_avg_at_opt": 1.0188592087033486,
      "map_capture": 1.62,
      "map_marginal": 1.63,
      "npv_loss_capture_pct": 0.021110273252146133,
@@ -16339,6 +16381,7 @@
      "marg_rel_mean": 1.0249094141188864,
      "marg_over_avg": 1.0052068645133316,
      "ILR": 1.48,
+     "marg_over_avg_at_opt": 1.0261706812701357,
      "map_capture": 1.46,
      "map_marginal": 1.47,
      "npv_loss_capture_pct": 0.271102395283226,
@@ -16351,6 +16394,7 @@
      "marg_rel_mean": 1.0174296672527376,
      "marg_over_avg": 1.0024035873252395,
      "ILR": 1.61,
+     "marg_over_avg_at_opt": 1.00316487217666,
      "map_capture": 1.6,
      "map_marginal": 1.61,
      "npv_loss_capture_pct": 0.004532441303128601,
@@ -16363,6 +16407,7 @@
      "marg_rel_mean": 1.0298885060698582,
      "marg_over_avg": 0.9988819313793639,
      "ILR": 1.65,
+     "marg_over_avg_at_opt": 0.9982112275222143,
      "map_capture": 1.65,
      "map_marginal": 1.65,
      "npv_loss_capture_pct": 0.0,
@@ -16375,6 +16420,7 @@
      "marg_rel_mean": 1.021514261032269,
      "marg_over_avg": 0.9984728971647425,
      "ILR": 1.55,
+     "marg_over_avg_at_opt": 1.0015007497388901,
      "map_capture": 1.55,
      "map_marginal": 1.55,
      "npv_loss_capture_pct": 0.0,
@@ -16395,6 +16441,7 @@
      "marg_rel_mean": 0.9757013581005161,
      "marg_over_avg": 1.0569347167004668,
      "ILR": 2.11,
+     "marg_over_avg_at_opt": 1.0663407639639326,
      "map_capture": 2.06,
      "map_marginal": 2.12,
      "npv_loss_capture_pct": 0.05184624482923181,
@@ -16407,6 +16454,7 @@
      "marg_rel_mean": 0.9270831712940388,
      "marg_over_avg": 1.0306473117879549,
      "ILR": 2.56,
+     "marg_over_avg_at_opt": 1.0862050900528601,
      "map_capture": 2.4,
      "map_marginal": 2.57,
      "npv_loss_capture_pct": 0.1293750705682956,
@@ -16419,6 +16467,7 @@
      "marg_rel_mean": 0.8878030329971819,
      "marg_over_avg": 1.0986355239396024,
      "ILR": 1.74,
+     "marg_over_avg_at_opt": 1.1039316822353353,
      "map_capture": 1.68,
      "map_marginal": 1.75,
      "npv_loss_capture_pct": 0.24632038835967945,
@@ -18193,5 +18242,41 @@
   "max": 0.30000000000000027,
   "at85": 0.17000000000000015,
   "history": 0.09000000000000008
+ },
+ "fixed_ratio_regret": {
+  "monteria": {
+   "85": {
+    "1.3": {
+     "pct": 23.794790494317738,
+     "pct_capex": 9.5207233530886
+    },
+    "1.43": {
+     "pct": 14.624896341266119,
+     "pct_capex": 5.851683887111473
+    }
+   }
+  },
+  "madrid": {
+   "85": {
+    "1.3": {
+     "pct": 15.657654484899437,
+     "pct_capex": 10.867273187323024
+    },
+    "1.43": {
+     "pct": 6.83669295246446,
+     "pct_capex": 4.745040841457453
+    }
+   },
+   "2024": {
+    "1.3": {
+     "pct": -0.04785098183689498,
+     "pct_capex": 0.005874589773771909
+    },
+    "1.43": {
+     "pct": -1.281251332861477,
+     "pct_capex": 0.15729721081409836
+    }
+   }
+  }
  }
 }

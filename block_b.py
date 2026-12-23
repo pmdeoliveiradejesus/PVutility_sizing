@@ -14,6 +14,20 @@ Scenarios
   sub025     stylized sub-hourly variability (12 five-minute values per hour), kappa = 0.25
   sub050     same, kappa = 0.50
   nsrdb      Monteria with the NSRDB satellite series (NREL GOES PSM v4, prep_nsrdb.py) instead of PVGIS-ERA5
+  track      Monteria with NSRDB on single-axis trackers, same costs as fixed tilt
+  track_cost same, tracker premium 64 US$/kWdc in the PV cost (70 with soft costs: NREL Q1 2020 benchmark, 1.01 vs 0.94 US$/Wdc)
+  tax_col    corporate income tax 35 % (Colombia), straight-line depreciation over 20 years: after-tax NPV maximized by
+             scaling every capital cost by F = (1 - tau D)/(1 - tau), D = present value of the depreciation per unit of CAPEX at 7.7 %
+  tax_esp    same, 25 % (Spain)
+  tax_col_acc 35 %, accelerated depreciation at 33.33 %/year (Law 1715 of 2014 as amended by Law 2099 of 2021)
+  ded10      Colombian spot prices minus 10 US$/MWh (floored at 0): charges that a merchant generator may not keep
+  ded20      same, 20 US$/MWh
+  clip30     extra sub-hourly clipping loss growing linearly from the start of clipping to 3 % of the energy at ILR 2.0
+             (capped at 5/3 of that value, reached at ILR ~2.40 Monteria, ~2.59 Madrid; valid only for optima below the cap)
+  clip55     same, 5.5 % at ILR 2.0 (hourly-only errors of 2.5-5.5 % at ILR 2.0 in Prilliman et al. 2024, Table I)
+  taxclip_col / taxclip_esp       corporate tax (35 % / 25 %, 20-year depreciation) together with clip30
+  taxclip620_col / taxclip620_esp same, with PV cost 620 US$/kWdc
+  joint_clip PV cost 620, Monteria peak 0.90 and clip30 (replaces kappa in joint_sub)
   shiftp30   PV series shifted 30 min later against the prices (timestamp convention), both sites
   shiftm30   PV series shifted 30 min earlier
   joint      PV cost 620 US$/kWdc and Monteria peak 0.90 together
@@ -26,6 +40,14 @@ SCEN = {'base': {}, 'noinv': {'U1_COST': json.dumps({'ilr_inv': 1e9})}, 'inv25':
         'cost620': {'U1_COST': json.dumps({'Cpv': 620.0})}, 'peak085': {'U1_MONT_PEAK': '0.85'}, 'peak090': {'U1_MONT_PEAK': '0.90'},
         'sub025': {'U1_SUBHOURLY': '0.25'}, 'sub050': {'U1_SUBHOURLY': '0.50'},
         'nsrdb': {'U1_MONT_SRC': 'nsrdb'},
+        'track': {'U1_MONT_SRC': 'nsrdb_track'}, 'track_cost': {'U1_MONT_SRC': 'nsrdb_track', 'U1_COST': json.dumps({'Cpv': 452.0})},
+        'tax_col': {'U1_COST': '{"Cpv": 492.03, "Cinv": 60.87, "Cgrid": 96.38}'}, 'tax_esp': {'U1_COST': '{"Cpv": 452.4, "Cinv": 55.97, "Cgrid": 88.61}'},
+        'tax_col_acc': {'U1_COST': '{"Cpv": 416.48, "Cinv": 51.52, "Cgrid": 81.58}'},
+        'ded10': {'U1_MONT_DEDUCT': '10'}, 'ded20': {'U1_MONT_DEDUCT': '20'},
+        'clip30': {'U1_CLIPCORR': '0.03'}, 'clip55': {'U1_CLIPCORR': '0.055'},
+        'taxclip_col': {'U1_COST': '{"Cpv": 492.03, "Cinv": 60.87, "Cgrid": 96.38}', 'U1_CLIPCORR': '0.03'}, 'taxclip_esp': {'U1_COST': '{"Cpv": 452.4, "Cinv": 55.97, "Cgrid": 88.61}', 'U1_CLIPCORR': '0.03'},
+        'taxclip620_col': {'U1_COST': '{"Cpv": 786.23, "Cinv": 60.87, "Cgrid": 96.38}', 'U1_CLIPCORR': '0.03'}, 'taxclip620_esp': {'U1_COST': '{"Cpv": 722.91, "Cinv": 55.97, "Cgrid": 88.61}', 'U1_CLIPCORR': '0.03'},
+        'joint_clip': {'U1_MONT_PEAK': '0.90', 'U1_COST': json.dumps({'Cpv': 620.0}), 'U1_CLIPCORR': '0.03'},
         'shiftp30': {'U1_SHIFT': '0.5'}, 'shiftm30': {'U1_SHIFT': '-0.5'},
         'joint': {'U1_MONT_PEAK': '0.90', 'U1_COST': json.dumps({'Cpv': 620.0})},
         'joint_sub': {'U1_MONT_PEAK': '0.90', 'U1_COST': json.dumps({'Cpv': 620.0}), 'U1_SUBHOURLY': '0.50'}}

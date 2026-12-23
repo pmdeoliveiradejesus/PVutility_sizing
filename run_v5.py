@@ -106,7 +106,7 @@ for s in NAMES:
     for tgt in [cf0, 1.0, 0.9, 0.8, 0.7, 0.6]:
         x = sh if tgt == cf0 else duck(tgt); Rv = m.revenue_curve(u, x, ny); curves[round(tgt, 3)] = Rv
         for comp, scale in (('equal_average', 85.0), ('equal_capture', 85.0/tgt)):
-            Ry = m.yearly(Rv*scale, P); row = dict(cf=float(tgt), comp=comp, mean_price=float(scale))
+            Ry = m.yearly(Rv*scale, P); row = dict(cf=float(tgt), comp=comp, mean_price=float(scale), flat_opt_at_mean=float(flat_opt(Wc, scale, I)[0]/100))
             for rho in (I, 0.12):
                 p_, Nm, lo, hi, _ = m.optimum(Ry, P, rho); row[f'ILR_{rho}'] = (p_/100 if p_ == p_ else None); row[f'band_{rho}'] = [lo/100, hi/100]
             pp = row[f'ILR_{I}']
@@ -147,7 +147,8 @@ CPI = {2005: 4.85, 2006: 4.48, 2007: 5.69, 2008: 7.67, 2009: 2.00, 2010: 3.17, 2
        2015: 6.77, 2016: 5.75, 2017: 4.09, 2018: 3.18, 2019: 3.80, 2020: 1.61, 2021: 5.62, 2022: 13.12, 2023: 9.28, 2024: 5.20}
 def defl(cpi, y): return np.prod([1+cpi[k]/100 for k in range(y+1, 2025)])*np.sqrt((1+cpi[y]/100)/(1+cpi[2024]/100))
 dxm = pd.read_csv(c.path('data', 'precio_bolsa_horario_2005_2023.csv'), parse_dates=['timestamp_local']); yx = dxm.timestamp_local.dt.year.values
-PRICE = {'monteria': (dxm.precio_cop_kwh.values*np.array([defl(CPI, y) for y in yx])*1000/R['assumptions']['cop_per_usd'], yx),
+DEDUCT = float(os.environ.get('U1_MONT_DEDUCT', '0') or 0)   # block B: US$/MWh subtracted from every Colombian spot price (floored at 0)
+PRICE = {'monteria': (np.maximum(dxm.precio_cop_kwh.values*np.array([defl(CPI, y) for y in yx])*1000/R['assumptions']['cop_per_usd'] - DEDUCT, 0), yx),
          'madrid': (c.madrid_price_real()*FX, c.madrid_calendar().year.values)}
 def flat_real_opt(Wc, p, k=COST): return m.optimum(m.yearly(Wc*p, P, k), P, r_real, k, esc=False)
 HIST = {}
@@ -167,6 +168,7 @@ for s in NAMES:
         row = dict(year=int(y), mean_price=float(mean_p), capture_factor=float(avg_price(Rc, Wc, pst)/mean_p),
                    marg_rel_mean=float(marg_price(Rc, Wc, pst)/mean_p), marg_over_avg=float(marg_price(Rc, Wc, pst)/avg_price(Rc, Wc, pst)),
                    ILR=float(p_/100) if p_ == p_ else None)
+        if p_ == p_: row['marg_over_avg_at_opt'] = float(marg_price(Rc, Wc, p_)/avg_price(Rc, Wc, p_))   # ratio at the year's own optimum
         if p_ == p_:
             row['map_capture'] = float(flat_real_opt(Wc, avg_price(Rc, Wc, p_))[0]/100)
             row['map_marginal'] = float(flat_real_opt(Wc, marg_price(Rc, Wc, p_))[0]/100)
@@ -191,6 +193,11 @@ for s in NAMES:
     if s == 'madrid':
         r24 = rows[-1]; p_, Nm, lo, hi, _ = m.optimum(m.yearly(Rcs[-1], P), P, r_real, esc=False)
         R[s]['year2024'] = dict(r24, band=[float(lo/100), float(hi/100)] if p_ == p_ else None, NPV=float(Nm/1e6))
+        N24 = m.npv(m.yearly(Rcs[-1], P), P, r_real, esc=False); j13 = int(130-P[0])
+        if p_ == p_:
+          jo = int(p_-P[0])
+          R[s]['year2024'].update(NPV_ILR1_3=float(N24[j13]/1e6), regret_ILR1_3_pct=float(100*(N24[jo]-N24[j13])/N24[jo]),
+                                  regret_ILR1_3_pct_capex=float(100*(N24[jo]-N24[j13])/m.capex(p_)))
         # exchange-rate check with the ECB 2024 average
         p2, _, _, _, _ = m.optimum(m.yearly(Rmean*1.08238/FX, P), P, r_real, esc=False); R[s]['history']['ILR_fx_ECB'] = float(p2/100)
     HIST[s] = dict(years=years, Rcs=Rcs, Wcs=Wcs, mean24=float(p24.mean()) if s == 'madrid' else None)
@@ -357,6 +364,22 @@ if not TAG:
                                  rules={k: dict(ILR=float(v/100), regret_pct=float(100*(N[jb]-N[int(v-P[0])])/N[jb])) for k, v in rules.items()})
         SB[s] = out
     R['shape_break'] = SB
+# ------------------------------------------------------------------ L. regret of fixed ratios: ILR 1.3 and 1.43 (DC/AC 1.3 with inverters at 1.1 x POI)
+FIX = {}
+for s in NAMES:
+    Wy = m.yearly(WC[s], P); N85 = m.npv(Wy*85, P, I); jo = int(np.nanargmax(N85))
+    FIX[s] = {'85': {str(x): dict(pct=float(100*(N85[jo]-N85[int(round(x*100))-P[0]])/N85[jo]), pct_capex=float(100*(N85[jo]-N85[int(round(x*100))-P[0]])/m.capex(P[jo]))) for x in (1.3, 1.43)}}
+    if s == 'madrid':
+        Rc = HIST['madrid']['Rcs'][-1]; N24 = m.npv(m.yearly(Rc, P), P, r_real, esc=False); j4 = int(np.nanargmax(N24))
+        FIX[s]['2024'] = {str(x): dict(pct=float(100*(N24[j4]-N24[int(round(x*100))-P[0]])/N24[j4]), pct_capex=float(100*(N24[j4]-N24[int(round(x*100))-P[0]])/m.capex(P[j4]))) for x in (1.3, 1.43)}
+R['fixed_ratio_regret'] = FIX
+# ------------------------------------------------------------------ K. weather pairing of the Spanish ratio (marginal / plant capture price)
+if not TAG:
+    u = SITES['madrid']; uu = u.reshape(-1, 8760); p, yy = PRICE['madrid']; pst = R['madrid']['cells'][f'85|{I}']['ILR']*100
+    def ratio(ux, px): Rc, Wc_ = m.revenue_curve(ux, px, 1), m.energy_curve(ux, 1); return float(marg_price(Rc, Wc_, pst)/avg_price(Rc, Wc_, pst))
+    p23 = p[yy == 2023]; r23 = [ratio(x, p23) for x in uu]; p24 = c.madrid_price_2024()*FX; r24 = [ratio(x, p24) for x in uu]
+    R['weather_pairing'] = dict(ilr=float(pst/100), ratio_2023_matched=r23[-1], ratio_2023_mismatched_mean=float(np.mean(r23[:-1])),
+                                ratio_2024_by_pv_year=dict(min=float(min(r24)), max=float(max(r24)), mean=float(np.mean(r24))))
 # ------------------------------------------------------------------ I. Monteria with NSRDB satellite data (hourly and 30-min)
 fn = c.path('data', 'monteria_nsrdb_30min.npy')
 if os.path.exists(fn) and not TAG:

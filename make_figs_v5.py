@@ -59,7 +59,8 @@ for k, s in enumerate(('monteria', 'madrid')):
         ax[k].plot(d.cf, d[f'ILR_{I}'], st, color='#1f4e8c', ms=4.5, lw=1.5, label=lab)
         ax[k].plot(d.cf, d['map_at_avg_capture'], st[0], mfc='none', color='0.55', ms=6, label='map at plant capture price' if comp == 'equal_average' else None)
     ax[k].axvline(R[s]['duck']['cf_hist'], color='0.5', ls=':', lw=1); ax[k].text(R[s]['duck']['cf_hist'], 1.52, ' historical', fontsize=8, color='0.4')
-    ax[k].invert_xaxis(); ax[k].set_xlabel('Capture factor of an ILR-1 plant'); ax[k].set_title(NAME[s], fontsize=10)
+    ax[k].set_xlim(1.1, 0.55); ax[k].set_xticks([1.1, 1.0, 0.9, 0.8, 0.7, 0.6]); ax[k].set_xticklabels(['1.1', '1.0', '0.9', '0.8', '0.7', '0.6'])
+    ax[k].set_xlabel('Capture factor of an ILR-1 plant'); ax[k].set_title(NAME[s], fontsize=10)
 ax[0].set_ylabel('NPV-optimal ILR*'); ax[0].set_ylim(1.5, 2.8); ax[0].legend(frameon=False, loc='lower left')
 save(f, 'fig_duck')
 
