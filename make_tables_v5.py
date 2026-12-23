@@ -42,10 +42,16 @@ for s in S:
     L.append(f"{N[s]} & {h['years'][0]}--{h['years'][1]} & {h['mean_price']:.1f} & {band(h)} & {h['NPV']:.1f} & {h['dev_capture']['bias']:+.1f} & {h['dev_capture']['mad']:.1f} & {h['dev_capture']['max']:.0f} & {h['dev_marginal']['mad']:.1f} & {h['dev_marginal']['max']:.0f} \\\\")
 w('tab_history.tex', '\n'.join(L))
 L = []
-RL = {'past_hourly': 'Optimum with the previous five years of hourly prices', 'past_marginal_fixed_point': 'Rule: fixed point at the previous five years\' marginal capture price',
-      'past_flat_capture': 'Map at the previous five years\' plant capture price', 'central_flat85': 'Fixed ILR from the flat map at 85 \\usd/MWh',
-      'LCOE_min': 'Minimum-LCOE ratio', 'ILR_1.3': 'Conventional ratio, ILR 1.3'}
-for key, lab in RL.items():
+RL = [('past_hourly', 'Optimum with the previous 5 years of hourly prices'),
+      ('past_flat_capture', "Flat map at the previous 5 years' plant capture price"),
+      ('past_mean_flat', "Flat map at the previous 5 years' mean price"),
+      ('LCOE_min', 'Minimum-LCOE ratio'), ('ILR_1.3', 'Conventional ratio, ILR 1.3'),
+      ('MID', '\\midrule\n\\multicolumn{7}{l}{\\emph{Window of the hourly optimum}} \\\\'),
+      ('past_hourly_K1', 'Previous year'), ('past_hourly_K3', 'Previous 3 years'), ('past_hourly_Kexp', 'All previous years (expanding)'),
+      ('MID', '\\midrule\n\\multicolumn{7}{l}{\\emph{Fixed flat price chosen ex post (illustration of NPV flatness, not a rule)}} \\\\')] + \
+     [(f'fixed_{F}', f'Flat map at {F} \\usd/MWh') for F in (50, 60, 70, 85, 100, 120)]
+for key, lab in RL:
+    if key == 'MID': L.append(lab); continue
     row = [lab]
     for s in S:
         v = R['out_of_sample'][s]['summary'][key]; row += [f"{v['mean_regret_pct']:.1f}", f"{v['mean_regret']:.1f}", f"{v['max_regret']:.1f}"]
@@ -57,9 +63,9 @@ F = R['futures']; L = []
 for k, x in F.items():
     nm = k.replace(' (stress, capped)', ' (stress)')
     if x['ILR']:
-        L.append(f"{N[x['site']]} & {nm} & {x['mean_price']:.1f} & {x['lev_capture']:.1f} & {x['ILR']:.2f} ({x['band'][0]:.2f}--{x['band'][1]:.2f}) & {x['map_ILR']:.2f} & {x['NPV']:.1f} \\\\")
+        L.append(f"{N[x['site']]} & {nm} & {x['mean_price']:.1f} & {x['lev_capture']:.1f} & {x['ILR']:.2f} ({x['band'][0]:.2f}--{x['band'][1]:.2f}) & {x['map_ILR']:.2f} & {x['lev_marginal']:.1f} & {x['map_marg_ILR']:.2f} & {x['NPV']:.1f} \\\\")
     else:
-        L.append(f"{N[x['site']]} & {nm} & {x['mean_price']:.1f} & -- & \\multicolumn{{2}}{{c}}{{not built}} & {x['NPV']:.1f} \\\\")
+        L.append(f"{N[x['site']]} & {nm} & {x['mean_price']:.1f} & -- & \\multicolumn{{4}}{{c}}{{not built}} & {x['NPV']:.1f} \\\\")
 w('tab_future.tex', '\n'.join(L))
 
 # sensitivity
@@ -86,3 +92,20 @@ for s in S:
         L.append(f"{'5. Future: ' if k.startswith(('UPME-23/37', 'SRM')) and 'duck' not in k else '\\phantom{5. }Future: '}{nm} & hourly, real 2024 & {x['mean_price']:.1f} & {cell(x)} & {x['NPV']:.1f} \\\\")
     w(f'tab_summary_{s}.tex', '\n'.join(L))
 print('tables written')
+
+# robustness (block B): needs results/block_b_summary.json from block_b.py
+fb = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results', 'block_b_summary.json')
+if os.path.exists(fb):
+    B = json.load(open(fb)); L = []
+    LAB = {'base': 'Base case', 'noinv': 'No inverter DC/AC limit', 'inv25': 'Inverter DC/AC limit 2.5', 'cost620': 'PV cost 620 \\usd/kW$_{dc}$ (+60\\%)',
+           'peak085': "Monter\\'ia peak sharpened to 0.85 per kW$_{dc}$", 'peak090': "Monter\\'ia peak sharpened to 0.90 per kW$_{dc}$",
+           'sub025': 'Sub-hourly variability, $\\kappa = 0.25$', 'sub050': 'Sub-hourly variability, $\\kappa = 0.50$'}
+    for k, lab in LAB.items():
+        if k not in B: continue
+        row = [lab]
+        for s in S:
+            x = B[k][s]
+            if k.startswith('peak') and s == 'madrid': row += ['--']*4; continue
+            row += [f"{x['ILR_85']:.2f}", f"{x['history_ILR']:.2f}", f"{x['oos_past5_mean_pct']:.1f}", f"{x['oos_ILR1.3_mean_pct']:.0f}"]
+        L.append(' & '.join(row) + ' \\\\')
+    w('tab_robustness.tex', '\n'.join(L))

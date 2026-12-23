@@ -1,6 +1,10 @@
-# PVutility_sizing — v5: a marginal-yield rule for the inverter loading ratio behind a fixed POI
+# PVutility_sizing — v5: a marginal-yield decomposition of the inverter loading ratio behind a fixed POI
 
-Companion code and data of *"How much DC capacity behind a fixed grid connection? A marginal-yield rule for the inverter loading ratio of merchant PV plants"* (P. M. De Oliveira-De Jesus, submitted to Solar Energy).
+Companion code and data of *"How much DC capacity behind a fixed grid connection? A marginal-yield decomposition of the inverter loading ratio of merchant PV plants"* (P. M. De Oliveira-De Jesus, submitted to Solar Energy).
+
+**Reproduce everything:** `python correr_todo.py` (about 5 min, including the robustness runs of `block_b.py`; `python correr_todo.py --rapido` skips them, about 20 s).
+
+**Robustness runs:** `python block_b.py` reruns the whole analysis without the inverter DC/AC limit, with a limit of 2.5, with a PV cost of 620 US$/kWdc, with sharper Montería peaks (0.85 and 0.90 per kWdc) and with stylized sub-hourly variability, and writes `results/block_b_summary.csv` (a few minutes).
 
 ## Reproduce
 ```
@@ -12,7 +16,7 @@ cp figures/*.pdf paper/ && cd paper && pdflatex SizingPV_POI_v5 && bibtex Sizing
 ```
 
 ## Files
-- `u1core.py` — data loaders, calendars and time conventions (Montería PVGIS-ERA5 UTC → UTC−5; Madrid PVGIS-SARAH3 CET → civil time to match OMIE; Madrid series 8760 h/yr without 29 February; stored Madrid prices in constant 2024 EUR).
+- `u1core.py` — data loaders, calendars and time conventions (Montería PVGIS-ERA5 UTC → UTC−5; Madrid PVGIS-SARAH3 CET → civil time to match OMIE; Madrid series 8760 h/yr without 29 February; stored Madrid prices in constant 2024 EUR; the Montería series, stored with 19% PVGIS losses, is rescaled to the common 17.76% total losses of both sites).
 - `u1map.py` — cost model (Ember benchmark; inverter DC/AC ≤ 2; grid 76 US$/kW of POI; soft costs 10 %; degradation 0.5 %/yr as a smaller effective plant), NPV, optimum and band (1 % of CAPEX), LCOE with degraded energy, annualized DC cost c_dc and the marginal-yield rule `rule_ilr`.
 - `run_v5.py` — A map, rule vs enumeration, bounds, break-even, elasticities; B parametric duck curve and marginal capture price; C decision under uncertainty (three scenario sets, regret including not building); D historical spot prices (XM 2005–2023, OMIE 2007–2024) and consistency test; E rolling out-of-sample test; F forward cases; G sensitivity; H price variability.
 - `data/` — hourly PV per kWdc, spot prices, OMIE 2024, future price series, TMY.

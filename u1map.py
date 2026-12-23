@@ -7,8 +7,18 @@ export is limited to the POI. Optional (sensitivity): inverter replacement in ye
 initial inverter cost, and an AC-collection cost per kW of inverter capacity.
 All costs are linear in capacity, so NPV(ILR, POI) = POI * NPV(ILR, 1): results are per 100 MW of POI.
 """
-import numpy as np
+import os, numpy as np
 POI, e, n = 100.0, 0.025, 20
+# Optional sensitivity (block B): stylized sub-hourly variability inside each hour, U1_SUBHOURLY = kappa.
+# Each hourly value u is split into 12 five-minute values u*(1 + kappa*v(x)*z_k), x = u/max(u), v(x) = 4x(1-x)
+# (largest variability at intermediate output, none at night or at the clear-sky peak), z_k a fixed standardized
+# pattern; values are floored at 0 and renormalized so that the hourly energy is unchanged. kappa = 0: hourly model.
+SUB = float(os.environ.get('U1_SUBHOURLY', '0') or 0)
+_Z = np.sort(np.random.default_rng(12345).standard_normal(12)); _Z = (_Z-_Z.mean())/_Z.std()
+def _expand(u):
+    u = np.asarray(u, float); x = u/max(u.max(), 1e-12); v = 4*x*(1-x)
+    f = np.maximum(1 + SUB*v[:, None]*_Z[None, :], 0.0); f = f/f.mean(1, keepdims=True)
+    return u[:, None]*f
 COST = dict(Cpv=388.0, Cinv=48.0, Cgrid=76.0, SC=1.10, OM=12.5, deg=0.005, ilr_inv=2.0, Ccoll=0.0, rep=0.0, t_rep=13)
 PG = np.arange(50, 901)                       # fine DC grid for interpolation (MWdc)
 P = np.arange(100, 601)                       # decision grid: ILR 1.00-6.00
@@ -20,8 +30,15 @@ def capex(p, k=COST):
     return (k['Cpv']*p + (k['Cinv'] + k['Ccoll'])*inv_cap(p, k) + k['Cgrid']*POI)*1e3*k['SC']
 def opex(p, k=COST): return k['OM']*np.asarray(p, float)*1e3
 
-def energy_curve(u, ny): return np.array([np.minimum(u*x, POI).sum()/ny for x in PG])
-def revenue_curve(u, price, ny): return np.array([(np.minimum(u*x, POI)*price).sum()/ny for x in PG])
+def energy_curve(u, ny):
+    if SUB > 0:
+        us = _expand(u); return np.array([np.minimum(us*x, POI).sum()/(12*ny) for x in PG])
+    return np.array([np.minimum(u*x, POI).sum()/ny for x in PG])
+def revenue_curve(u, price, ny):
+    if SUB > 0:
+        us = _expand(u); pr = np.asarray(price, float)[:, None]
+        return np.array([(np.minimum(us*x, POI)*pr).sum()/(12*ny) for x in PG])
+    return np.array([(np.minimum(u*x, POI)*price).sum()/ny for x in PG])
 
 def yearly(curve, p, k=COST, nn=None):
     """curve(P*(1-d)^(t-1)), t = 1..n -> sizes x years."""

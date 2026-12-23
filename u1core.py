@@ -33,10 +33,32 @@ def monteria_calendar(): return pd.date_range('2005-01-01', '2023-12-31 23:00', 
 MADRID_YEARS = range(2007, 2024)
 def madrid_calendar(years=MADRID_YEARS): return noleap_calendar(years)
 
+LOSS = 0.1776          # total system losses used at both sites (14% PVGIS system losses + 3.76% inverter), as in BtM-00
+LOSS_MONTERIA_RAW = 0.19   # losses with which the stored Monteria PVGIS-ERA5 series were downloaded
+K_MONTERIA = (1-LOSS)/(1-LOSS_MONTERIA_RAW)   # rescales the Monteria series to the common 17.76%
+
+MONT_PEAK = float(os.environ.get('U1_MONT_PEAK', '0') or 0)   # block B: target peak per kWdc, 0 = as downloaded
+def _sharpen(u, target=None):
+    """Power transform u' = a*u**g with a such that the total energy is unchanged and max(u') = target."""
+    target = target or MONT_PEAK
+    if not target: return u
+    lo, hi = 1.0, 3.0
+    for _ in range(60):
+        g = (lo+hi)/2; a = u.sum()/(u**g).sum()
+        if (a*u**g).max() < target: lo = g
+        else: hi = g
+    return a*u**g
+
 def monteria_pv():
-    """Hourly AC output per MWdc, local time (UTC-5), 2005-2023."""
-    u = np.load(path('data', 'colA.npy'))/120e6    # stored in W for a 120 MWdc reference array
-    return np.roll(u, -5)
+    """Hourly AC output per MWdc, local time (UTC-5), 2005-2023, with 17.76% total losses."""
+    u = np.load(path('data', 'colA.npy'))/120e6    # stored in W for a 120 MWdc reference array (19% losses)
+    return _sharpen(np.roll(u, -5)*K_MONTERIA)
+
+def monteria_tmy():
+    """Monteria TMY per MWdc, local time, with 17.76% total losses."""
+    u = pd.read_csv(path('data', 'tmy_pv_monteria_local.csv')).pv_pu.values*K_MONTERIA
+    if MONT_PEAK: u = _sharpen(u, MONT_PEAK*u.max()/(np.roll(np.load(path('data', 'colA.npy'))/120e6, -5)*K_MONTERIA).max())
+    return u
 
 def madrid_dst_mask(years):
     t = noleap_calendar(years); m = np.zeros(len(t), bool)

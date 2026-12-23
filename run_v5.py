@@ -3,6 +3,8 @@ import os, json, numpy as np, pandas as pd
 import u1core as c, u1map as m
 from u1map import P, PG, POI, e, n, COST
 OUT = c.path('results'); os.makedirs(OUT, exist_ok=True)
+TAG = os.environ.get('U1_TAG', '')                              # block B: suffix of the output files
+COST.update(json.loads(os.environ.get('U1_COST', '{}')))        # block B: cost overrides, changed in place
 R = {'assumptions': dict(COST, i=0.077, e=e, n=n, POI=POI, band_tol_capex=m.TOL, usd_per_eur=1.1, cop_per_usd=4071.0)}
 I = 0.077; r_real = (1+I)/(1+e) - 1
 FX = 1.1
@@ -18,15 +20,6 @@ def marg_price(Rc, Wc, p, dp=10):
     a, b = np.interp(p-dp, PG, Rc), np.interp(p, PG, Rc); wa, wb = np.interp(p-dp, PG, Wc), np.interp(p, PG, Wc)
     return (b-a)/(wb-wa)
 def avg_price(Rc, Wc, p): return np.interp(p, PG, Rc)/np.interp(p, PG, Wc)
-def fixed_point(Rc, Wc, flat_fn, p0=130, tol=1, itmax=30):
-    """Iterate P_{k+1} = flat-price optimum at the marginal capture price of P_k, from ILR 1.3."""
-    p = p0
-    for it in range(1, itmax+1):
-        q = flat_fn(Wc, marg_price(Rc, Wc, p))
-        if q != q: return np.nan, it
-        if abs(q-p) < tol: return q, it
-        p = q
-    return p, itmax
 
 # ------------------------------------------------------------------ A. decision map, collapse, bounds
 lams = np.arange(40, 205, 5.0); rhos = np.array(sorted(set(np.round(np.arange(0.05, 0.1601, 0.005), 4)) | {I}))
@@ -45,7 +38,7 @@ for s in NAMES:
             p_, Nm, lo, hi, _ = m.optimum(Wy*lam, P, rho); ILR[a, b], LO[a, b], HI[a, b] = p_/100, lo/100, hi/100
             RULE[a, b] = m.rule_ilr(Wc, lam, rho)
     WSTAR = np.array([[1e3*m.c_dc(rho)/lam for lam in lams] for rho in rhos])     # kWh/kWdc-yr threshold
-    np.savez(os.path.join(OUT, f'map_{s}.npz'), lams=lams, rhos=rhos, ILR=ILR, LO=LO, HI=HI, RULE=RULE, WSTAR=WSTAR)
+    np.savez(os.path.join(OUT, f'map_{s}{TAG}.npz'), lams=lams, rhos=rhos, ILR=ILR, LO=LO, HI=HI, RULE=RULE, WSTAR=WSTAR)
     SINGLE = np.array([[m.rule_from_curve(W0, lam, rho) for lam in lams] for rho in rhos])
     err = np.abs(SINGLE-ILR); d['single_curve_error'] = dict(max=float(np.nanmax(err)), mean=float(np.nanmean(err)),
         max_rho_6_12=float(np.nanmax(err[(rhos >= 0.06) & (rhos <= 0.12)])))
@@ -119,11 +112,9 @@ for s in NAMES:
             if pp:
                 lm = marg_price(Rv*scale, Wc, pp*100); la = avg_price(Rv*scale, Wc, pp*100)
                 pa = flat_opt(Wc, la, I)[0]; Nh = m.npv(Ry, P, I); jo = int(pp*100-P[0]); ja = int(pa-P[0])
-                fp, its = fixed_point(Rv*scale, Wc, lambda W, l: flat_opt(W, l, I)[0])
                 row.update(marg_price=float(lm), avg_capture=float(la), marg_over_avg=float(lm/la),
                            map_at_avg_capture=float(pa/100), map_at_marg=float(flat_opt(Wc, lm, I)[0]/100),
-                           npv_loss_capture_pct=float(100*(Nh[jo]-Nh[ja])/Nh[jo]), npv_loss_capture_pct_capex=float(100*(Nh[jo]-Nh[ja])/m.capex(pp*100)),
-                           fixed_point_ILR=float(fp/100), fixed_point_iter=int(its))
+                           npv_loss_capture_pct=float(100*(Nh[jo]-Nh[ja])/Nh[jo]), npv_loss_capture_pct_capex=float(100*(Nh[jo]-Nh[ja])/m.capex(pp*100)))
             rows.append(row)
     SH[s] = dict(sh=sh, duck=duck, curves=curves, cf0=cf0)
     R[s]['duck'] = dict(cf_hist=float(cf0), rows=rows)
@@ -180,9 +171,9 @@ for s in NAMES:
             row['map_marginal'] = float(flat_real_opt(Wc, marg_price(Rc, Wc, p_))[0]/100)
             Nh = m.npv(m.yearly(Rc, P), P, r_real, esc=False); jo = int(p_-P[0]); ja = int(row['map_capture']*100-P[0])
             row['npv_loss_capture_pct'] = float(100*(Nh[jo]-Nh[ja])/Nh[jo])
-            fp, its = fixed_point(Rc, Wc, lambda W, l: flat_real_opt(W, l)[0]); row['fixed_point_ILR'] = float(fp/100); row['fixed_point_iter'] = int(its)
+            row['npv_loss_capture_pct_capex'] = float(100*(Nh[jo]-Nh[ja])/m.capex(p_))
         rows.append(row)
-    df = pd.DataFrame(rows); df.to_csv(os.path.join(OUT, f'{s}_history_by_year.csv'), index=False)
+    df = pd.DataFrame(rows); df.to_csv(os.path.join(OUT, f'{s}_history_by_year{TAG}.csv'), index=False)
     ok = df.ILR.notna(); dc = 100*(df.ILR-df.map_capture)[ok]; dm = 100*(df.ILR-df.map_marginal)[ok]
     hist_years = [k for k, y in enumerate(years) if y != 2024]
     curves = [Rcs[k] for k in hist_years]; Rmean = np.mean(curves, 0)
@@ -193,9 +184,9 @@ for s in NAMES:
                            dev_capture=dict(bias=float(dc.mean()), mad=float(dc.abs().mean()), max=float(dc.abs().max())),
                            dev_marginal=dict(bias=float(dm.mean()), mad=float(dm.abs().mean()), max=float(dm.abs().max())),
                            unprofitable=[int(r['year']) for r in rows if r['ILR'] is None], by_year=rows,
-                           npv_loss_capture_max_pct=float(max(r.get('npv_loss_capture_pct', 0) for r in rows)),
-                           fixed_point_max_dev=float(max(abs(r['fixed_point_ILR']-r['ILR']) for r in rows if r['ILR'] is not None)),
-                           fixed_point_max_iter=int(max(r['fixed_point_iter'] for r in rows if r['ILR'] is not None)))
+                           npv_loss_capture_max_pct_capex=float(max(r.get('npv_loss_capture_pct_capex', 0) for r in rows)),
+                           npv_loss_capture_median_pct=float(np.median([r['npv_loss_capture_pct'] for r in rows if 'npv_loss_capture_pct' in r])),
+                           map_marginal_no_build=[int(r['year']) for r in rows if r['ILR'] is not None and not r['map_marginal'] == r['map_marginal']])
     if s == 'madrid':
         r24 = rows[-1]; p_, Nm, lo, hi, _ = m.optimum(m.yearly(Rcs[-1], P), P, r_real, esc=False)
         R[s]['year2024'] = dict(r24, band=[float(lo/100), float(hi/100)] if p_ == p_ else None, NPV=float(Nm/1e6))
@@ -209,8 +200,9 @@ def realized_npv(curves_after, p_arr):
     cv = list(curves_after) + [np.mean(curves_after, 0)]*(n-len(curves_after))
     return m.npv(m.yearly_multi(cv[:n], p_arr), p_arr, r_real, esc=False)
 OOS = {}
+FIXED = (50, 60, 70, 85, 100, 120)
 for s in NAMES:
-    H_ = HIST[s]; yrs = [y for y in H_['years']]; K = 5
+    H_ = HIST[s]; yrs = [y for y in H_['years']]; K = 5; PR, YY = PRICE[s]
     dec = [y for y in yrs if y - K >= yrs[0] and yrs[-1] - y + 1 >= 8]
     rows = []
     Wy_full = m.yearly(WC[s], P); Llcoe = m.lcoe(Wy_full, P); ilr_lcoe = P[int(Llcoe.argmin())]
@@ -221,19 +213,26 @@ for s in NAMES:
         if not p_h == p_h: p_h = np.nan
         cap = avg_price(Rp, Wp, p_h if p_h == p_h else 200); p_f = flat_real_opt(Wp, cap)[0]
         Nreal = realized_npv([H_['Rcs'][q] for q in fut], P); jbest = int(Nreal.argmax())
-        p_m = fixed_point(Rp, Wp, lambda W, l: flat_real_opt(W, l)[0])[0]
-        rule = {'past_hourly': p_h, 'past_marginal_fixed_point': p_m, 'past_flat_capture': p_f, 'central_flat85': int(round(100*R[s]['cells'][f'85|{I}']['ILR'])),
-                'ILR_1.3': 130, 'LCOE_min': ilr_lcoe}
+        p_mean = flat_real_opt(Wp, float(np.mean([PR[YY == yrs[q]].mean() for q in past])))[0]   # flat map at the past 5-year mean price
+        rule = {'past_hourly': p_h, 'past_flat_capture': p_f, 'past_mean_flat': p_mean, 'ILR_1.3': 130, 'LCOE_min': ilr_lcoe}
+        for KK in (1, 3, 'exp'):     # window sensitivity of the hourly rule
+            pq = list(range(0, k)) if KK == 'exp' else list(range(k-KK, k))
+            pz = m.optimum(m.yearly(np.mean([H_['Rcs'][q] for q in pq], 0), P), P, r_real, esc=False)[0]
+            rule[f'past_hourly_K{KK}'] = pz if pz == pz else np.nan
+        for F in FIXED:              # fixed flat prices: chosen with hindsight, for illustration only
+            pz = flat_real_opt(WC[s], float(F))[0]; rule[f'fixed_{F}'] = pz if pz == pz else np.nan
         row = dict(year=int(y), expost_ILR=float(P[jbest]/100), expost_NPV=float(Nreal[jbest]/1e6))
         for nm, pp in rule.items():
             if pp == pp:
                 row[nm] = dict(ILR=float(pp/100), regret=float((Nreal[jbest]-Nreal[int(pp-P[0])])/1e6),
                                regret_pct=float(100*(Nreal[jbest]-Nreal[int(pp-P[0])])/max(Nreal[jbest], 1e-9)))
-            else: row[nm] = None
+            else:   # no investment: regret = best ex-post NPV (NPV of not building is 0)
+                row[nm] = dict(ILR=None, regret=float(Nreal[jbest]/1e6), regret_pct=100.0)
         rows.append(row)
     summ = {}
-    for nm in ('past_hourly', 'past_marginal_fixed_point', 'past_flat_capture', 'central_flat85', 'ILR_1.3', 'LCOE_min'):
-        v = [r[nm] for r in rows if r[nm]]
+    for nm in rows[0]:
+        if nm in ('year', 'expost_ILR', 'expost_NPV'): continue
+        v = [r[nm] for r in rows]
         summ[nm] = dict(mean_regret=float(np.mean([x['regret'] for x in v])), max_regret=float(np.max([x['regret'] for x in v])),
                         mean_regret_pct=float(np.mean([x['regret_pct'] for x in v])), n=len(v))
     OOS[s] = dict(decision_years=[int(y) for y in dec], window=K, rows=rows, summary=summ)
@@ -241,7 +240,7 @@ R['out_of_sample'] = OOS
 
 # ------------------------------------------------------------------ F. forward cases 2028-2047 (real 2024 US$)
 yrs_f = np.arange(2028, 2048)
-tmy = pd.read_csv(c.path('data', 'tmy_pv_monteria_local.csv')).pv_pu.values
+tmy = c.monteria_tmy()
 idx = pd.date_range('2023-01-01', periods=8760, freq='h'); M8, H8 = idx.month.values, idx.hour.values
 base = hist_shape('monteria')[M8-1, H8]; base = base/base.mean()
 smh8 = pd.Series(tmy).groupby([M8, H8]).transform('mean').to_numpy().copy(); smh8 = smh8/smh8.mean()
@@ -265,15 +264,21 @@ def lev_capture(curves, Wcurves, pp):
     f = (1-COST['deg'])**np.arange(n)
     Rt = np.array([np.interp(pp*fi, PG, cv) for fi, cv in zip(f, curves)]); Wt_ = np.array([np.interp(pp*fi, PG, w) for fi, w in zip(f, Wcurves)])
     return float((Rt*disc).sum()/(Wt_*disc).sum())
+def lev_marginal(curves, Wcurves, pp, dp=10):
+    f = (1-COST['deg'])**np.arange(n)
+    dR = np.array([np.interp(pp*fi, PG, cv)-np.interp((pp-dp)*fi, PG, cv) for fi, cv in zip(f, curves)])
+    dW = np.array([np.interp(pp*fi, PG, w)-np.interp((pp-dp)*fi, PG, w) for fi, w in zip(f, Wcurves)])
+    return float((dR*disc).sum()/(dW*disc).sum())
 for case, Ay in A.items():
     for dk in (False, True):
         curves = [m.revenue_curve(tmy, Ay[k]*(duck8(tgt[k]) if dk else base), 1) for k in range(n)]
         p_, Nm, lo, hi, N = m.optimum(m.yearly_multi(curves, P), P, r_real, esc=False)
         key = case + (' + duck curve' if dk else '')
         if p_ == p_:
-            lev = lev_capture(curves, [Wt]*n, p_)
+            lev = lev_capture(curves, [Wt]*n, p_); lmg = lev_marginal(curves, [Wt]*n, p_)
             FUT[key] = dict(site='monteria', ILR=float(p_/100), band=[float(lo/100), float(hi/100)], NPV=float(Nm/1e6), mean_price=float(np.mean(Ay)),
-                            lev_capture=lev, map_ILR=float(flat_real_opt(Wt, lev)[0]/100))
+                            lev_capture=lev, map_ILR=float(flat_real_opt(Wt, lev)[0]/100),
+                            lev_marginal=lmg, map_marg_ILR=float(flat_real_opt(Wt, lmg)[0]/100))
         else: FUT[key] = dict(site='monteria', ILR=None, NPV=float(Nm/1e6), mean_price=float(np.mean(Ay)), best_ILR=float(P[N.argmax()]/100))
 pvf = c.madrid_pv_tmy_future(n)
 for name in ('SRM-27/47', 'TYNDP-27/47'):
@@ -293,12 +298,11 @@ cases = {'Base': ({}, 1.0, n), 'PV cost -25%': (dict(Cpv=COST['Cpv']*0.75), 1.0,
          'Inverter replacement in year 13': (dict(rep=1.0), 1.0, n), 'AC collection 30 US$/kW of inverter': (dict(Ccoll=30.0), 1.0, n),
          'Lifetime 25 years': ({}, 1.0, 25), 'Lifetime 30 years': ({}, 1.0, 30),
          'Yield +10%': ({}, 1.10, n), 'Yield -10%': ({}, 0.90, n),
-         'System losses 14% (both sites)': ({}, 'L14', n), 'Common losses 19% (both sites)': ({}, 'L19', n)}
-LOSS = dict(monteria=0.19, madrid=0.1776)   # total losses of each PVGIS series (Madrid: 14% + 3.76% inverter, as in BtM-00)
+         'Total system losses 14%': ({}, 'L14', n), 'Total system losses 19%': ({}, 'L19', n)}
 for s in NAMES:
     SENS[s] = {}
     for name, (ch, ys, nn) in cases.items():
-        if isinstance(ys, str): ys = (1-float(ys[1:])/100)/(1-LOSS[s])
+        if isinstance(ys, str): ys = (1-float(ys[1:])/100)/(1-c.LOSS)
         k = dict(COST, **ch); Wc = WC[s] if ys == 1.0 else m.energy_curve(SITES[s]*ys, ny_of(s))
         Wy = m.yearly(Wc, P, k, nn); p_ = m.optimum(Wy*85, P, I, k)[0]
         SENS[s][name] = dict(ILR=float(p_/100), rule=float(m.rule_ilr(Wc, 85, I, k, nn)) if ch.get('rep', 0) == 0 else None)
@@ -315,10 +319,10 @@ for s in NAMES:
 dd = pd.read_csv(c.path('data', 'precio_bolsa_horario_2005_2023.csv'), parse_dates=['timestamp_local'])
 dd['rel'] = dd.precio_cop_kwh/dd.groupby(dd.timestamp_local.dt.year).precio_cop_kwh.transform('mean')
 R['monteria']['hourly_price_profile'] = dd.groupby('hora').rel.mean().tolist()
-za, zb = np.load(os.path.join(OUT, 'map_monteria.npz')), np.load(os.path.join(OUT, 'map_madrid.npz')); gap = za['ILR']-zb['ILR']
+za, zb = np.load(os.path.join(OUT, f'map_monteria{TAG}.npz')), np.load(os.path.join(OUT, f'map_madrid{TAG}.npz')); gap = za['ILR']-zb['ILR']
 R['site_gap'] = dict(min=float(np.nanmin(gap)), max=float(np.nanmax(gap)), at85=float(R['monteria']['cells'][f'85|{I}']['ILR']-R['madrid']['cells'][f'85|{I}']['ILR']),
                      history=float(R['monteria']['history']['ILR']-R['madrid']['history']['ILR']))
-json.dump(R, open(os.path.join(OUT, 'results_v5.json'), 'w'), indent=1, default=float)
+json.dump(R, open(os.path.join(OUT, f'results_v5{TAG}.json'), 'w'), indent=1, default=float)
 for s in NAMES:
     d = R[s]; print('\n==', s, {k: d[k] for k in ('yield', 'peak', 'clip_start_ilr', 'lcoe_min', 'irrmax_85', 'breakeven', 'elasticity', 'rule_vs_enum', 'upper_band_at_grid_edge', 'annual_mean_price', 'marginal_share_10_16h')})
     for k, v in d['cells'].items():
