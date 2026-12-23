@@ -12,13 +12,18 @@ POI, e, n = 100.0, 0.025, 20
 # Optional sensitivity (block B): stylized sub-hourly variability inside each hour, U1_SUBHOURLY = kappa.
 # Each hourly value u is split into 12 five-minute values u*(1 + kappa*v(x)*z_k), x = u/max(u), v(x) = 4x(1-x)
 # (largest variability at intermediate output, none at night or at the clear-sky peak), z_k a fixed standardized
-# pattern; values are floored at 0 and renormalized so that the hourly energy is unchanged. kappa = 0: hourly model.
+# pattern; kappa is reduced hour by hour so that the values stay within [0, max(u)]. kappa = 0: hourly model.
 SUB = float(os.environ.get('U1_SUBHOURLY', '0') or 0)
 _Z = np.sort(np.random.default_rng(12345).standard_normal(12)); _Z = (_Z-_Z.mean())/_Z.std()
 def _expand(u):
-    u = np.asarray(u, float); x = u/max(u.max(), 1e-12); v = 4*x*(1-x)
-    f = np.maximum(1 + SUB*v[:, None]*_Z[None, :], 0.0); f = f/f.mean(1, keepdims=True)
-    return u[:, None]*f
+    # the dispersion of each hour is limited so that no five-minute value exceeds the peak of the hourly series
+    # or falls below zero; the hourly mean is preserved exactly because the pattern _Z has zero mean.
+    u = np.asarray(u, float); um = max(u.max(), 1e-12); x = u/um; v = 4*x*(1-x)
+    k = np.full(u.shape, SUB)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        k = np.minimum(k, np.where(v > 0, (um/np.maximum(u, 1e-12) - 1)/(v*_Z.max()), SUB))
+        k = np.minimum(k, np.where(v > 0, 1/(v*(-_Z.min())), SUB))
+    return u[:, None]*(1 + (k*v)[:, None]*_Z[None, :])
 COST = dict(Cpv=388.0, Cinv=48.0, Cgrid=76.0, SC=1.10, OM=12.5, deg=0.005, ilr_inv=2.0, Ccoll=0.0, rep=0.0, t_rep=13)
 PG = np.arange(50, 901)                       # fine DC grid for interpolation (MWdc)
 P = np.arange(100, 601)                       # decision grid: ILR 1.00-6.00

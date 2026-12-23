@@ -46,6 +46,10 @@ RL = [('past_hourly', 'Optimum with the previous 5 years of hourly prices'),
       ('past_flat_capture', "Flat map at the previous 5 years' plant capture price"),
       ('past_mean_flat', "Flat map at the previous 5 years' mean price"),
       ('LCOE_min', 'Minimum-LCOE ratio'), ('ILR_1.3', 'Conventional ratio, ILR 1.3'),
+      ('MID', '\\midrule\n\\multicolumn{7}{l}{\\emph{Future mean price known; price shape from the previous 5 years}} \\\\'),
+      ('oracle_mean_flat', 'Flat map at the future mean price (no shape)'),
+      ('oracle_capture', 'Flat map at the future mean $\\times$ past capture factor'),
+      ('oracle_marginal', 'Flat map at the future mean $\\times$ past $\\lambda_m$/mean ratio'),
       ('MID', '\\midrule\n\\multicolumn{7}{l}{\\emph{Window of the hourly optimum}} \\\\'),
       ('past_hourly_K1', 'Previous year'), ('past_hourly_K3', 'Previous 3 years'), ('past_hourly_Kexp', 'All previous years (expanding)'),
       ('MID', '\\midrule\n\\multicolumn{7}{l}{\\emph{Fixed flat price chosen ex post (illustration of NPV flatness, not a rule)}} \\\\')] + \
@@ -99,13 +103,23 @@ if os.path.exists(fb):
     B = json.load(open(fb)); L = []
     LAB = {'base': 'Base case', 'noinv': 'No inverter DC/AC limit', 'inv25': 'Inverter DC/AC limit 2.5', 'cost620': 'PV cost 620 \\usd/kW$_{dc}$ (+60\\%)',
            'peak085': "Monter\\'ia peak sharpened to 0.85 per kW$_{dc}$", 'peak090': "Monter\\'ia peak sharpened to 0.90 per kW$_{dc}$",
-           'sub025': 'Sub-hourly variability, $\\kappa = 0.25$', 'sub050': 'Sub-hourly variability, $\\kappa = 0.50$'}
+           'sub025': 'Sub-hourly variability, $\\kappa = 0.25$', 'sub050': 'Sub-hourly variability, $\\kappa = 0.50$',
+           'nsrdb': "Monter\\'ia with NSRDB satellite data",
+           'shiftp30': 'PV series 30 min later', 'shiftm30': 'PV series 30 min earlier',
+           'joint': "PV cost 620 and Monter\\'ia peak 0.90", 'joint_sub': "PV cost 620, Monter\\'ia peak 0.90 and $\\kappa = 0.50$"}
+    R6 = {}
+    for k in LAB:
+        f6 = os.path.join(os.path.dirname(fb), 'results_v5.json' if k == 'base' else f'results_v5_{k}.json')
+        if os.path.exists(f6): R6[k] = json.load(open(f6))['out_of_sample']
     for k, lab in LAB.items():
         if k not in B: continue
         row = [lab]
         for s in S:
             x = B[k][s]
-            if k.startswith('peak') and s == 'madrid': row += ['--']*4; continue
-            row += [f"{x['ILR_85']:.2f}", f"{x['history_ILR']:.2f}", f"{x['oos_past5_mean_pct']:.1f}", f"{x['oos_ILR1.3_mean_pct']:.0f}"]
+            if (k.startswith('peak') or k == 'nsrdb') and s == 'madrid': row += ['--']*5; continue
+            o = R6[k][s]['summary'] if k in R6 else None
+            built = f"{o['past_hourly']['mean_regret_pct_built']:.1f}" if o and o['past_hourly']['mean_regret_pct_built'] is not None else '--'
+            nb = f"{o['past_hourly']['n_not_built']}" if o else '--'
+            row += [f"{x['ILR_85']:.2f}", f"{x['history_ILR']:.2f}", built, nb, f"{x['oos_ILR1.3_mean_pct']:.0f}"]
         L.append(' & '.join(row) + ' \\\\')
     w('tab_robustness.tex', '\n'.join(L))

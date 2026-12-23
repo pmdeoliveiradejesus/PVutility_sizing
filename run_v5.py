@@ -15,8 +15,9 @@ def ny_of(s): return len(SITES[s])//8760
 WC = {s: m.energy_curve(u, ny_of(s)) for s, u in SITES.items()}
 def flat_opt(Wc, lam, rho, k=COST, nn=None, esc=True):
     return m.optimum(m.yearly(Wc*lam, P, k, nn), P, rho, k, esc)
-def marg_price(Rc, Wc, p, dp=10):
-    """price captured by the block (p-dp, p] MWdc, from revenue and energy curves on PG"""
+def marg_price(Rc, Wc, p, dp=1):
+    """marginal capture price: price captured by the last MWdc (block (p-dp, p], dp = 1 MW = 0.01 ILR), i.e. the
+    production-weighted mean price of the unclipped hours, sum(lambda_t u_t 1[u_t p < POI]) / sum(u_t 1[u_t p < POI])"""
     a, b = np.interp(p-dp, PG, Rc), np.interp(p, PG, Rc); wa, wb = np.interp(p-dp, PG, Wc), np.interp(p, PG, Wc)
     return (b-a)/(wb-wa)
 def avg_price(Rc, Wc, p): return np.interp(p, PG, Rc)/np.interp(p, PG, Wc)
@@ -53,7 +54,7 @@ for s in NAMES:
                 j = int(p_-P[0]); irr = m.irr_curve(Wy[j:j+1]*lam, P[j:j+1])[0]
                 cells[f'{lam}|{rho}'] = dict(ILR=p_/100, band=[lo/100, hi/100], NPV=Nm/1e6, CAPEX=float(m.capex(p_)/1e6), IRR=100*irr,
                                               clip=float(100*np.interp(p_, PG, clip)), w_marg=float(np.interp(p_, PG, wp)),
-                                              w_star=float(1e3*m.c_dc(rho)/lam))
+                                              w_star=float(1e3*m.c_dc(rho, above_inv=p_ > COST['ilr_inv']*POI)/lam))
             else:
                 cells[f'{lam}|{rho}'] = None; cells[f'{lam}|{rho}|best'] = dict(ILR=float(P[N_.argmax()]/100), NPV=float(N_.max()/1e6))
     d['cells'] = cells
@@ -192,7 +193,7 @@ for s in NAMES:
         R[s]['year2024'] = dict(r24, band=[float(lo/100), float(hi/100)] if p_ == p_ else None, NPV=float(Nm/1e6))
         # exchange-rate check with the ECB 2024 average
         p2, _, _, _, _ = m.optimum(m.yearly(Rmean*1.08238/FX, P), P, r_real, esc=False); R[s]['history']['ILR_fx_ECB'] = float(p2/100)
-    HIST[s] = dict(years=years, Rcs=Rcs, Wcs=Wcs)
+    HIST[s] = dict(years=years, Rcs=Rcs, Wcs=Wcs, mean24=float(p24.mean()) if s == 'madrid' else None)
     R[s]['corr_marg_rel_vs_cf'] = float(np.corrcoef(df.capture_factor, df.marg_rel_mean)[0, 1])
 
 # ------------------------------------------------------------------ E. out-of-sample test (rolling 5-year window)
@@ -215,6 +216,13 @@ for s in NAMES:
         Nreal = realized_npv([H_['Rcs'][q] for q in fut], P); jbest = int(Nreal.argmax())
         p_mean = flat_real_opt(Wp, float(np.mean([PR[YY == yrs[q]].mean() for q in past])))[0]   # flat map at the past 5-year mean price
         rule = {'past_hourly': p_h, 'past_flat_capture': p_f, 'past_mean_flat': p_mean, 'ILR_1.3': 130, 'LCOE_min': ilr_lcoe}
+        # value of shape information: the future mean price is known (oracle level); the shape is taken from the past five years
+        ym = lambda q: PR[YY == yrs[q]].mean() if (YY == yrs[q]).any() else (H_['mean24'] if yrs[q] == 2024 else np.nan)
+        fm = float(np.nanmean([ym(q) for q in fut])); pm_ = float(np.nanmean([ym(q) for q in past]))
+        pq = p_h if p_h == p_h else 200
+        cf_p = avg_price(Rp, Wp, pq)/pm_; mr_p = marg_price(Rp, Wp, pq)/pm_
+        for nm_, lam_ in (('oracle_mean_flat', fm), ('oracle_capture', fm*cf_p), ('oracle_marginal', fm*mr_p)):
+            pz = flat_real_opt(Wp, lam_)[0]; rule[nm_] = pz if pz == pz else np.nan
         for KK in (1, 3, 'exp'):     # window sensitivity of the hourly rule
             pq = list(range(0, k)) if KK == 'exp' else list(range(k-KK, k))
             pz = m.optimum(m.yearly(np.mean([H_['Rcs'][q] for q in pq], 0), P), P, r_real, esc=False)[0]
@@ -232,9 +240,12 @@ for s in NAMES:
     summ = {}
     for nm in rows[0]:
         if nm in ('year', 'expost_ILR', 'expost_NPV'): continue
-        v = [r[nm] for r in rows]
+        v = [r[nm] for r in rows]; vb = [x for x in v if x['ILR'] is not None]
         summ[nm] = dict(mean_regret=float(np.mean([x['regret'] for x in v])), max_regret=float(np.max([x['regret'] for x in v])),
-                        mean_regret_pct=float(np.mean([x['regret_pct'] for x in v])), n=len(v))
+                        mean_regret_pct=float(np.mean([x['regret_pct'] for x in v])), n=len(v),
+                        n_not_built=len(v)-len(vb),      # build decision: profitable plants not built
+                        mean_regret_pct_built=float(np.mean([x['regret_pct'] for x in vb])) if vb else None,   # size decision only
+                        mean_regret_pct_capex=float(np.mean([100*x['regret']*1e6/m.capex(100*r['expost_ILR']) for x, r in zip(v, rows)])))
     OOS[s] = dict(decision_years=[int(y) for y in dec], window=K, rows=rows, summary=summ)
 R['out_of_sample'] = OOS
 
@@ -264,7 +275,7 @@ def lev_capture(curves, Wcurves, pp):
     f = (1-COST['deg'])**np.arange(n)
     Rt = np.array([np.interp(pp*fi, PG, cv) for fi, cv in zip(f, curves)]); Wt_ = np.array([np.interp(pp*fi, PG, w) for fi, w in zip(f, Wcurves)])
     return float((Rt*disc).sum()/(Wt_*disc).sum())
-def lev_marginal(curves, Wcurves, pp, dp=10):
+def lev_marginal(curves, Wcurves, pp, dp=1):
     f = (1-COST['deg'])**np.arange(n)
     dR = np.array([np.interp(pp*fi, PG, cv)-np.interp((pp-dp)*fi, PG, cv) for fi, cv in zip(f, curves)])
     dW = np.array([np.interp(pp*fi, PG, w)-np.interp((pp-dp)*fi, PG, w) for fi, w in zip(f, Wcurves)])
@@ -322,6 +333,49 @@ R['monteria']['hourly_price_profile'] = dd.groupby('hora').rel.mean().tolist()
 za, zb = np.load(os.path.join(OUT, f'map_monteria{TAG}.npz')), np.load(os.path.join(OUT, f'map_madrid{TAG}.npz')); gap = za['ILR']-zb['ILR']
 R['site_gap'] = dict(min=float(np.nanmin(gap)), max=float(np.nanmax(gap)), at85=float(R['monteria']['cells'][f'85|{I}']['ILR']-R['madrid']['cells'][f'85|{I}']['ILR']),
                      history=float(R['monteria']['history']['ILR']-R['madrid']['history']['ILR']))
+# ------------------------------------------------------------------ J. shape break: decide with the past shape, evaluate under a deepening duck curve
+if not TAG:
+    SB = {}
+    for s in NAMES:
+        tg = sorted(SH[s]['curves'].keys()); cv = SH[s]['curves']; Wc = WC[s]; cf0 = SH[s]['cf0']
+        def curve_at(t):     # linear interpolation of the unit-price revenue curve in the ILR-1 capture factor
+            t = min(max(t, tg[0]), tg[-1]); j = max(i for i, x in enumerate(tg) if x <= t)
+            if j == len(tg)-1: return cv[tg[j]]
+            a = (t-tg[j])/(tg[j+1]-tg[j]); return (1-a)*cv[tg[j]] + a*cv[tg[j+1]]
+        base = cv[min(tg, key=lambda x: abs(x-cf0))]
+        p_hist = m.optimum(m.yearly(base*85, P), P, I)[0]
+        out = {}
+        for end in (0.8, 0.6):
+            path = np.linspace(cf0, end, n); curves = [curve_at(t)*85 for t in path]
+            N = m.npv(m.yearly_multi(curves, P), P, I); jb = int(N.argmax())
+            rules = {'no_shape (flat map at the mean price)': flat_opt(Wc, 85, I)[0],
+                     'past shape, hourly optimum': p_hist,
+                     'past shape, flat map at the plant capture price': flat_opt(Wc, 85*avg_price(base, Wc, p_hist), I)[0],
+                     'past shape, flat map at the marginal capture price': flat_opt(Wc, 85*marg_price(base, Wc, p_hist), I)[0],
+                     'path-average shape, hourly optimum': m.optimum(m.yearly(np.mean(curves, 0), P), P, I)[0]}
+            out[str(end)] = dict(true_ILR=float(P[jb]/100), true_NPV=float(N[jb]/1e6),
+                                 rules={k: dict(ILR=float(v/100), regret_pct=float(100*(N[jb]-N[int(v-P[0])])/N[jb])) for k, v in rules.items()})
+        SB[s] = out
+    R['shape_break'] = SB
+# ------------------------------------------------------------------ I. Monteria with NSRDB satellite data (hourly and 30-min)
+fn = c.path('data', 'monteria_nsrdb_30min.npy')
+if os.path.exists(fn) and not TAG:
+    u30 = np.load(fn); un = c.monteria_nsrdb_hourly(); ue = SITES['monteria']; nyn = len(un)//8760
+    out = {}
+    for nm_, W_ in (('era5_hourly', WC['monteria']), ('nsrdb_hourly', m.energy_curve(un, nyn)), ('nsrdb_30min', m.energy_curve(u30, nyn)/2)):
+        row = {}
+        for lam in (43, 60, 85, 120, 175):
+            p_, Nm, lo, hi, _ = m.optimum(m.yearly(W_*lam, P), P, I)
+            row[str(lam)] = None if p_ != p_ else dict(ILR=float(p_/100), band=[float(lo/100), float(hi/100)])
+        out[nm_] = row
+    meta = json.load(open(c.path('data', 'monteria_nsrdb_meta.json')))
+    D = un[:len(un)//24*24].reshape(-1, 24)
+    out['stats'] = dict(tilt=meta['tilt'], yield_nsrdb=float(un.sum()/nyn), yield_era5=float(ue.sum()/(len(ue)//8760)),
+                        peak_nsrdb_hourly=float(un.max()), peak_nsrdb_30min=float(u30.max()), peak_era5=float(ue.max()),
+                        p99_nsrdb=float(np.quantile(un[un > 0], .99)), p99_era5=float(np.quantile(ue[ue > 0], .99)),
+                        corr_hourly=float(np.corrcoef(un, ue)[0, 1]),
+                        clip_start_nsrdb=float(next(x for x in np.arange(1, 6, .01) if np.minimum(un*x, 1).sum() < .995*un.sum()*x)))
+    R['nsrdb_check'] = out
 json.dump(R, open(os.path.join(OUT, f'results_v5{TAG}.json'), 'w'), indent=1, default=float)
 for s in NAMES:
     d = R[s]; print('\n==', s, {k: d[k] for k in ('yield', 'peak', 'clip_start_ilr', 'lcoe_min', 'irrmax_85', 'breakeven', 'elasticity', 'rule_vs_enum', 'upper_band_at_grid_edge', 'annual_mean_price', 'marginal_share_10_16h')})

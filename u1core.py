@@ -49,16 +49,31 @@ def _sharpen(u, target=None):
         else: hi = g
     return a*u**g
 
+SHIFT = float(os.environ.get('U1_SHIFT', '0') or 0)   # block B: shift of the PV series against prices, in hours (+0.5: PV later)
+def _shift(u):
+    """Linear interpolation of the hourly series by SHIFT hours (positive: the PV profile moves later in the day)."""
+    if not SHIFT: return u
+    t = np.arange(len(u)); return np.interp(t - SHIFT, t, u)
+
+MONT_SRC = os.environ.get('U1_MONT_SRC', 'era5')   # block B: 'nsrdb' uses the NSRDB satellite series for Monteria
+
+def monteria_nsrdb_hourly():
+    """NSRDB 30-min instantaneous values (UTC) -> hourly means (trapezoid over :00, :30 and the next :00), local time."""
+    x = np.load(path('data', 'monteria_nsrdb_30min.npy')).reshape(-1, 2)
+    nxt = np.roll(x[:, 0], -1)
+    return np.roll(0.25*x[:, 0] + 0.5*x[:, 1] + 0.25*nxt, -5)
+
 def monteria_pv():
     """Hourly AC output per MWdc, local time (UTC-5), 2005-2023, with 17.76% total losses."""
+    if MONT_SRC == 'nsrdb': return _shift(_sharpen(monteria_nsrdb_hourly()))
     u = np.load(path('data', 'colA.npy'))/120e6    # stored in W for a 120 MWdc reference array (19% losses)
-    return _sharpen(np.roll(u, -5)*K_MONTERIA)
+    return _shift(_sharpen(np.roll(u, -5)*K_MONTERIA))
 
 def monteria_tmy():
     """Monteria TMY per MWdc, local time, with 17.76% total losses."""
     u = pd.read_csv(path('data', 'tmy_pv_monteria_local.csv')).pv_pu.values*K_MONTERIA
     if MONT_PEAK: u = _sharpen(u, MONT_PEAK*u.max()/(np.roll(np.load(path('data', 'colA.npy'))/120e6, -5)*K_MONTERIA).max())
-    return u
+    return _shift(u)
 
 def madrid_dst_mask(years):
     t = noleap_calendar(years); m = np.zeros(len(t), bool)
@@ -74,7 +89,7 @@ def to_civil(pv_cet, years):
 
 def madrid_pv():
     pv = _rd(path('data', 'madrid', 'PpvuMadridSarah20052023_localtime17years.inc'))
-    return to_civil(pv, MADRID_YEARS)
+    return _shift(to_civil(pv, MADRID_YEARS))
 
 def madrid_price_real():
     """OMIE day-ahead 2007-2023, constant 2024 EUR/MWh, civil time, floored at zero."""
@@ -88,4 +103,4 @@ def madrid_future(name):
     return np.maximum(_rd(path('data', 'madrid', f)), 0)*1000      # constant 2024 EUR/MWh
 
 def madrid_pv_tmy_future(nyears=20):
-    return to_civil(_rd(path('data', 'madrid', 'PpvuMadridSarah20052023_localtimefuturo_tmy.inc'))[:8760*nyears], range(2028, 2028+nyears))
+    return _shift(to_civil(_rd(path('data', 'madrid', 'PpvuMadridSarah20052023_localtimefuturo_tmy.inc'))[:8760*nyears], range(2028, 2028+nyears)))

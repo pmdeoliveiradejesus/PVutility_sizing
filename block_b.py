@@ -13,13 +13,22 @@ Scenarios
   peak090    same, peak 0.90 per kWdc (the Madrid SARAH3 peak)
   sub025     stylized sub-hourly variability (12 five-minute values per hour), kappa = 0.25
   sub050     same, kappa = 0.50
+  nsrdb      Monteria with the NSRDB satellite series (NREL GOES PSM v4, prep_nsrdb.py) instead of PVGIS-ERA5
+  shiftp30   PV series shifted 30 min later against the prices (timestamp convention), both sites
+  shiftm30   PV series shifted 30 min earlier
+  joint      PV cost 620 US$/kWdc and Monteria peak 0.90 together
+  joint_sub  joint plus sub-hourly variability kappa = 0.50
 Each scenario writes results/results_v5_<name>.json; the paper's results_v5.json is not touched.
 """
 import os, sys, json, subprocess, time
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, 'results')
 SCEN = {'base': {}, 'noinv': {'U1_COST': json.dumps({'ilr_inv': 1e9})}, 'inv25': {'U1_COST': json.dumps({'ilr_inv': 2.5})},
         'cost620': {'U1_COST': json.dumps({'Cpv': 620.0})}, 'peak085': {'U1_MONT_PEAK': '0.85'}, 'peak090': {'U1_MONT_PEAK': '0.90'},
-        'sub025': {'U1_SUBHOURLY': '0.25'}, 'sub050': {'U1_SUBHOURLY': '0.50'}}
+        'sub025': {'U1_SUBHOURLY': '0.25'}, 'sub050': {'U1_SUBHOURLY': '0.50'},
+        'nsrdb': {'U1_MONT_SRC': 'nsrdb'},
+        'shiftp30': {'U1_SHIFT': '0.5'}, 'shiftm30': {'U1_SHIFT': '-0.5'},
+        'joint': {'U1_MONT_PEAK': '0.90', 'U1_COST': json.dumps({'Cpv': 620.0})},
+        'joint_sub': {'U1_MONT_PEAK': '0.90', 'U1_COST': json.dumps({'Cpv': 620.0}), 'U1_SUBHOURLY': '0.50'}}
 todo = [a for a in sys.argv[1:] if a in SCEN] or list(SCEN)
 
 for name in todo:

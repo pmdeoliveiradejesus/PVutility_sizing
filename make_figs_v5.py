@@ -10,7 +10,8 @@ COL = {50: '#7a9cc6', 85: '#1f4e8c', 175: '#c0504d'}; SC = {'monteria': '#1f4e8c
 I = 0.077; ilr = P/100
 def save(f, name, tight=True):
     if tight: f.tight_layout()
-    f.savefig(os.path.join(FD, name+'.pdf'), bbox_inches='tight'); f.savefig(os.path.join(FD, name+'.png'), dpi=200, bbox_inches='tight'); plt.close(f)
+    f.savefig(os.path.join(FD, name+'.pdf'), bbox_inches='tight'); f.savefig(os.path.join(FD, name+'.png'), dpi=200, bbox_inches='tight')
+    f.savefig(os.path.join(c.path('paper'), name+'.pdf'), bbox_inches='tight'); plt.close(f)   # the copy that the manuscript includes
 
 # Fig 1: normalized NPV vs ILR with CAPEX-based bands, and clipping
 f, ax = plt.subplots(1, 3, figsize=(11, 3.3))
